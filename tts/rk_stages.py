@@ -71,15 +71,30 @@ def session(path, threads, spin=False):
 
 def language(weights, data, threads, spin=False, emit=None, *, bb_threads=None):
     bb = session(weights/"backbone.onnx", bb_threads or threads)
-    depth = session(weights/"depth_frame.onnx", threads, spin)
+    depth = session(weights/"depth_frame.onnx", threads, spin or os.getenv("M5_SPIN")=="1")
     def run():
         hidden, positions, past = (data[k] for k in ("hidden","positions","past"))
+        cached = os.getenv('M5_KV') == '1'
+        if cached:
+            kv = ort.OrtValue.ortvalue_from_numpy(past, 'cuda', 0)
+            keys = [o.name for o in bb.get_outputs()]
         rng = np.random.default_rng(1234)
         codes, timestamps, parts = [], [], []
         start = clock()
         for index in range(200):
             t = clock()
-            last, past = bb.run(None, dict(hidden=hidden, positions=positions, past=past))
+            if cached:
+                io = bb.io_binding()
+                io.bind_cpu_input('hidden', hidden)
+                io.bind_cpu_input('positions', positions)
+                io.bind_ortvalue_input('past', kv)
+                io.bind_output(keys[0], 'cpu')
+                io.bind_output(keys[1], 'cuda')
+                bb.run_with_iobinding(io)
+                out, kv = io.get_outputs()
+                last = out.numpy()
+            else:
+                last, past = bb.run(None, dict(hidden=hidden, positions=positions, past=past))
             t1 = clock()
             noise = rng.exponential(size=(16,1,2051)).astype(np.float32)
             np.maximum(noise, np.finfo(np.float32).tiny, out=noise)

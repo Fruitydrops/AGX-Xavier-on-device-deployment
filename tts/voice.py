@@ -55,7 +55,7 @@ class Voice:
 
     def produce(self):
         try:
-            self.generate()
+            self.stats = self.generate()
         finally:
             self.queue.put(None)
 
@@ -65,6 +65,7 @@ class Voice:
 
     def speak(self, text, *, plan=(2, 2, 2, 2, 4), early=False):
         self.prepare(text)
+        self.codec_ms = 0.0
         if self.npu:
             from .tiles import stream
             yield from stream(self, early)
@@ -84,7 +85,9 @@ class Voice:
                         tail = np.empty(0, np.float32)
                 if buf and (code is None or len(buf) == plan[min(block, len(plan)-1)]):
                     block += 1
+                    tick = time.perf_counter()
                     pcm, state = self.decode(np.stack(buf), offset, state)
+                    self.codec_ms += (time.perf_counter()-tick)*1000
                     offset += len(buf)
                     buf.clear()
                     pcm = np.concatenate([tail, pcm])
