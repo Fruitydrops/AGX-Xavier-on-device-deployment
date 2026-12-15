@@ -1,0 +1,9 @@
+models/
+__pycache__/
+*.log
+
+.tools/
+.cache/
+.venv/
+build/
+llm/results/invalid-thinking-tag/
