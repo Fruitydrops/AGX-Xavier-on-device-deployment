@@ -1,0 +1,6 @@
+{"index": 0, "segments": ["你好，很高兴见到你。"], "starts": [1], "ttft": 0, "phrase": 0, "pcm": 372, "continuous": 379, "done": 1827, "audio": 1660}
+{"index": 1, "segments": ["你好！我是仿生人脸机器人，", "可以帮你完成日常任务，比如问候、表情识别、语音交互等。", "需要我帮你做什么吗？"], "starts": [1, 2255, 6224], "ttft": 0, "phrase": 0, "pcm": 366, "continuous": 368, "done": 7591, "audio": 8020}
+{"index": 2, "segments": ["你好，我是小梅！", "可以帮你完成日常任务，比如问候、表情识别、语音交互等。", "需要我帮你做什么吗？"], "starts": [1, 1581, 5489], "ttft": 0, "phrase": 0, "pcm": 366, "continuous": 429, "done": 6865, "audio": 7140}
+{"index": 3, "segments": ["一天有24小时。"], "starts": [1], "ttft": 0, "phrase": 0, "pcm": 363, "continuous": 372, "done": 1562, "audio": 1420}
+{"index": 4, "segments": ["小兔子跳过篱笆，", "发现了一只会说话的松鼠。", "松鼠告诉它，春天来了，花儿会开。", "小兔子跟着松鼠跑，春天来了，花儿开了。"], "starts": [1, 1482, 3282, 5878], "ttft": 0, "phrase": 0, "pcm": 368, "continuous": 420, "done": 8715, "audio": 9120}
+{"index": 5, "segments": ["这个天气不太近。"], "starts": [1], "ttft": 0, "phrase": 0, "pcm": 361, "continuous": 368, "done": 1408, "audio": 1180}
