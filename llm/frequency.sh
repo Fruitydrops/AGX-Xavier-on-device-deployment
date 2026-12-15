@@ -18,8 +18,9 @@ restore(){
 trap restore EXIT
 trap 'exit 130' INT TERM HUP
 jetson_clocks
-for pair in '1377000000 2133000000' '1032750000 2133000000' '675750000 2133000000' '1377000000 1600000000' '1377000000 1333000000' '1377000000 2133000000'; do
+for pair in '1377000000 2133000000' '1032750000 2133000000' '675750000 2133000000' '1377000000 1600000000' '1377000000 1866000000' '1377000000 2133000000'; do
  read -r gpu emc <<< "$pair"
+ if [[ ${1:-} == finish && $emc != 1866000000 && ${last:-} != 1866000000 ]]; then continue; fi; last=$emc
  echo 1377000000 > "$g/max_freq"
  echo "$gpu" > "$g/min_freq"
  echo "$gpu" > "$g/max_freq"
