@@ -113,7 +113,8 @@ def codec(weights, data, threads, streaming=False):
     dec = session(weights/"codec_decoder_cached.onnx", threads)
     def decode(codes, offset, state):
         x = np.ascontiguousarray(codes.T[None], dtype=np.int64)
-        feed = dict(zip(meta["inputs"],[x,np.array([offset],np.int64),*state],strict=True))
+        assert len(meta["inputs"]) == len(state)+2
+        feed = dict(zip(meta["inputs"],[x,np.array([offset],np.int64),*state]))
         pcm, *state = dec.run(None,feed)
         return pcm.reshape(-1), state
     zero = [np.zeros((8,2,1,16,0,64),np.float32)]
