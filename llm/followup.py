@@ -8,6 +8,7 @@ parser.add_argument('label')
 parser.add_argument('--strategy', choices=['normal','prime','prefix'], default='prefix')
 parser.add_argument('--trace',action='store_true')
 parser.add_argument('--quality',action='store_true')
+parser.add_argument("--extra",action="store_true")
 parser.add_argument('--port', type=int, default=8181)
 args = parser.parse_args()
 system = Path('robot_zh.txt').read_text().strip()
@@ -15,6 +16,7 @@ questions = json.loads(Path('questions.json').read_text())
 assert len(questions) == 12
 if args.quality:
     questions=json.loads(Path('quality.json').read_text())
+if args.extra: questions += json.loads(Path("extra.json").read_text())
 history = []
 
 def run(text, limit=96):
