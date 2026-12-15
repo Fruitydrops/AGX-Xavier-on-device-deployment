@@ -58,6 +58,9 @@ def session(path, threads, spin=False):
     opt.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
     opt.add_session_config_entry("session.intra_op.allow_spinning", str(int(spin)))
     stage = {'backbone':'b','depth_frame':'d','codec_decoder_cached':'c'}[path.stem]
+    if stage == "d" and os.getenv("M5_PIN")=="1":
+        assert threads == 6
+        opt.add_session_config_entry("session.intra_op_thread_affinities", "2;3;4;5;6")
     if stage not in os.getenv('M5_GPU',''):
         return ort.InferenceSession(str(path), opt, providers=['CPUExecutionProvider'])
     cuda = ('CUDAExecutionProvider', {'cudnn_conv_algo_search':'HEURISTIC'})

@@ -55,6 +55,7 @@ class Voice:
 
     def produce(self):
         try:
+            if os.getenv("M5_PIN")=="1": os.sched_setaffinity(0,{0})
             self.stats = self.generate()
         finally:
             self.queue.put(None)
