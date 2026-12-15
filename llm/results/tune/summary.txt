@@ -1,0 +1,31 @@
+historical P50/P90 phrase ms: RK3588 Q8 307/530; API 338.5/392
+Qwen3-0.6B-Q8_0-control-20261215-201419-trace.jsonl TTFT 71.6 server tok/s median 73.0
+999 201.2 220.0 0
+6 168.1 216.4 6
+4 147.1 183.3 8
+3 147.1 183.3 8
+Qwen3-4B-Instruct-2507-Q4_K_M-base-20261215-201209-trace.jsonl TTFT 150.5 server tok/s median 23.52
+999 527.2 644.8 0
+6 441.6 598.3 5
+4 396.2 475.0 8
+3 336.5 445.6 10
+Qwen3-4B-Instruct-2507-Q4_K_M-nofa-20261215-201234-trace.jsonl TTFT 156.2 server tok/s median 21.51
+999 605.0 691.5 0
+6 485.8 634.0 3
+4 452.6 634.0 4
+3 412.3 619.7 7
+Qwen3-4B-Instruct-2507-Q4_K_M-nograph-20261215-201329-trace.jsonl TTFT 149.05 server tok/s median 23.68
+999 521.5 650.5 0
+6 433.7 605.3 5
+4 394.9 467.5 8
+3 336.8 442.3 10
+Qwen3-4B-Instruct-2507-Q4_K_M-repeat-20261215-201354-trace.jsonl TTFT 149.25 server tok/s median 23.51
+999 528.6 645.5 0
+6 440.3 599.1 5
+4 397.9 477.6 8
+3 337.9 448.5 10
+Qwen3-4B-Instruct-2507-Q4_K_M-t2-20261215-201304-trace.jsonl TTFT 150.15 server tok/s median 23.53
+999 529.2 650.5 0
+6 437.2 604.6 5
+4 399.8 481.1 8
+3 339.0 447.8 10
