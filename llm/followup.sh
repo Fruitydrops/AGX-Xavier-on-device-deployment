@@ -18,5 +18,6 @@ done
 wget -q -T 2 -t 1 -O /dev/null http://127.0.0.1:8181/health
 grep -E 'offloaded|CUDA0 model buffer' "$log" | tail -3 || true
 grep -Eq 'offloaded [1-9][0-9]*/' "$log" || exit 3
+if [[ ${2:-} == trace ]]; then python3 followup.py "$id-trace" --trace; exit; fi
 python3 followup.py "$id-prefix"
 python3 followup.py "$id-quality" --quality

@@ -1,11 +1,12 @@
 """Text-only replay, run from llm/ against single-slot llama-server."""
-import argparse, json, time, urllib.request, statistics, math
+import re, argparse, json, time, urllib.request, statistics, math
 from pathlib import Path
 from sentence_chunker import SentenceChunker
 
 parser = argparse.ArgumentParser()
 parser.add_argument('label')
 parser.add_argument('--strategy', choices=['normal','prime','prefix'], default='prefix')
+parser.add_argument('--trace',action='store_true')
 parser.add_argument('--quality',action='store_true')
 parser.add_argument('--port', type=int, default=8181)
 args = parser.parse_args()
@@ -38,11 +39,18 @@ def run(text, limit=96):
                 raise RuntimeError('thinking enabled')
             if token.strip(): row.setdefault('ttft',elapsed())
             row['answer'] += token
+            if args.trace and token:
+                t=elapsed()
+                row.setdefault('events',[]).append([t,token])
+                match=re.search(r'^.{4,14}?[，。！？!?；;：]',row['answer'])
+                if match and 'early' not in row and 'phrase' not in row:
+                    row.update(early=t,cut=match.group())
             if chunker.push(token): row.setdefault('phrase',elapsed())
         else: raise RuntimeError('incomplete response')
     row['done'] = elapsed()
     if limit>1 and not row['answer'].strip(): raise RuntimeError('empty response')
     row.setdefault('phrase',row['done'])
+    if args.trace: row.setdefault('early',row['phrase'])
     return row
 
 def prefix():
