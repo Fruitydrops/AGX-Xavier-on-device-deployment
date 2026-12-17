@@ -9,7 +9,7 @@ import subprocess
 here = Path(__file__).resolve().parent
 expected = {key: digest for digest, key in (s.split() for s in (here / 'pcm16.sha256').read_text().splitlines())}
 for k in (12, 16):
-    env = dict(os.environ)
+    env = dict(os.environ, FF_ZIP_STEPS='0')
     env.pop('M5_CODEBOOKS', None)
     if k == 16:
         env['M5_CODEBOOKS'] = '16'

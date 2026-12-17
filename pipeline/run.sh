@@ -1,8 +1,15 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ ${1:-} == --cb16 ]]; then export M5_CODEBOOKS=16; shift; fi
-if [[ ${1:-} == zip4 || ${1:-} == zip8 ]]; then export FF_ZIP_STEPS=${1#zip}; shift; fi
+case ${1:-} in
+    --cb16) export M5_CODEBOOKS=16 FF_ZIP_STEPS=0; shift ;;
+    m5) export FF_ZIP_STEPS=0; shift ;;
+    zip4|zip8) export FF_ZIP_STEPS=${1#zip}; shift ;;
+    *) export FF_ZIP_STEPS=${FF_ZIP_STEPS:-4} ;;
+esac
+if [[ $FF_ZIP_STEPS == 0 && ! -d ../models/m5 ]]; then
+    echo 'Restore archived models/m5 first.' >&2; exit 1
+fi
 stamp=$(date +%Y%m%d-%H%M%S)
 mem(){ grep MemAvailable /proc/meminfo; }
 exec > >(tee "results/$stamp.log") 2>&1

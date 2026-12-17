@@ -6,7 +6,7 @@ import matched
 from windows import measure
 from voice import active_codebooks
 from sentence_chunker import SentenceChunker
-steps=int(os.getenv('FF_ZIP_STEPS','0'))
+steps=int(os.getenv('FF_ZIP_STEPS','4'))
 assert steps in (0,4,8)
 codebooks=active_codebooks() if not steps else None
 clock=time.monotonic
@@ -103,6 +103,7 @@ try:
         print('prime',prime());send('你好，很高兴见到你。');send(None);receive(clock());matched.run(10)
         for policy in sys.argv[7:]:
             if policy in ('isolated','paced'):
+                if steps:raise ValueError('Use m5 for M5 trace replay')
                 src=Path('../pipeline/results/20261217-192059-d6-w500-c0.jsonl')
                 with src.with_name(f'{stamp}-cb{codebooks}-d{depth}-{policy}.jsonl').open('x') as f:
                     for row in list(map(json.loads,src.read_text().splitlines()))[:count]:

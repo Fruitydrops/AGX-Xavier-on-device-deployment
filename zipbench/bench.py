@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 
-root=Path('/dev/shm/ffzip')
+root=Path(os.environ.get('FF_ZIP_ROOT','/dev/shm/ffzip'))
 clock=time.perf_counter
 key=Path(os.environ['AGX_KEY_FILE']).read_text().strip() if 'AGX_KEY_FILE' in os.environ else None
 def stream(times):
