@@ -17,5 +17,5 @@ def show(label,r,k):
 if __name__=="__main__":
  for m in ['api2','control','filtered']:show(m,[x for x in rows if x['mode']==m],'asr_ms')
 for f in sys.argv[1:]:
- if "stress" in f:continue
+ if "stress" in f or "matched" in f:continue
  show(f,list(map(json.loads,open(f))),'asr_ms' if '-live' in f else 'tail_ms')
