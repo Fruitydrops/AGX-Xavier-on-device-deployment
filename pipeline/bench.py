@@ -73,7 +73,23 @@ worker=subprocess.Popen(['bash','../pipeline/worker.sh','bc',str(depth)],stdin=s
 try:
     with ThreadPoolExecutor(1) as pool:
         print('prime',prime());send('你好，很高兴见到你。');send(None);receive(clock());matched.run(10)
-        for minimum in map(int,sys.argv[7:]):
+        for policy in sys.argv[7:]:
+            if policy in ('isolated','paced'):
+                src=Path('../pipeline/results/20261217-192059-d6-w500-c0.jsonl')
+                with src.with_name(f'{stamp}-d{depth}-{policy}.jsonl').open('x') as f:
+                    for row in list(map(json.loads,src.read_text().splitlines()))[:count]:
+                        start=clock();result=pool.submit(receive,start)
+                        def until(ts):
+                            if policy=='paced':time.sleep(max(0,start+(ts-row['segments'][0][0])/1000-clock()))
+                        sent=[]
+                        for ts,text in row['segments']:
+                            until(ts);sent.append(round(1000*(clock()-start),1));send(text)
+                        until(row['llm_done'])
+                        send(None);r=result.result(timeout=120)
+                        r.update(idx=row['idx'],sent=sent,source=src.name,match=r['sha256']==row['sha256'])
+                        print(json.dumps(r),file=f,flush=True);print(policy,row['idx'],r['first'],r['ttfw'],r['match'])
+                continue
+            minimum=int(policy)
             history.clear()
             path=Path(f'../pipeline/results/{stamp}-d{depth}-w{matched.threshold}-c{minimum}.jsonl')
             with path.open('x') as f:

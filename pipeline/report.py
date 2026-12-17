@@ -5,7 +5,7 @@ from windows import measure
 def show(path):
     rows=list(map(json.loads,path.read_text().splitlines()))
     if not rows:return
-    if 'asr_ms' not in rows[0]:rows=rows[1:]
+    if 'asr_ms' not in rows[0] and 'source' not in rows[0]:rows=rows[1:]
     for r in rows:
         metrics=measure(r['blocks'],r['done'])
         if 'ttfw' in r:assert all(r[k]==v for k,v in metrics.items())
