@@ -6,6 +6,7 @@ import matched
 from windows import measure
 from voice import active_codebooks
 from sentence_chunker import SentenceChunker
+longcat=os.getenv('FF_LONGCAT_PIPE')=='1'
 steps=int(os.getenv('FF_ZIP_STEPS','4'))
 assert steps in (0,4,8)
 codebooks=active_codebooks() if not steps else None
@@ -38,14 +39,20 @@ class Cut(SentenceChunker):
 
 def send(text):
     worker.stdin.write((json.dumps(text)+'\n').encode());worker.stdin.flush()
-def receive(start):
+def receive(start, capture=None):
+    if capture:pcm=bytearray()
     blocks=[];n=0;h=hashlib.sha256()
     while True:
         size,=struct.unpack('<I',worker.stdout.read(4))
         if not size:break
         data=worker.stdout.read(size);assert len(data)==size and size%2==0
         blocks.append([round(1000*(clock()-start),1),size//2,n]);n+=size//2;h.update(data)
+        if capture:pcm.extend(data)
     done=round(1000*(clock()-start),1)
+    if capture:
+        import wave
+        with wave.open(str(capture),'wb') as wav:
+            wav.setparams((1,2,24000,0,'NONE','NONE'));wav.writeframes(pcm)
     return dict(blocks=blocks,done=done,sha256=h.hexdigest(),**measure(blocks,done))
 
 class YieldSlot:
@@ -67,7 +74,8 @@ def turn(i):
     assert r['input'] and r['asr_ms']>=0
     def ms():return round(1000*(clock()-start),1)
     slot=YieldSlot() if delay else None
-    result=pool.submit(receive,start);segments=[];events=[];chunker=Cut(6,30,16)
+    capture=Path(f'/dev/shm/lc-{stamp}-c{minimum}-{i:02}.wav') if longcat else None
+    result=pool.submit(receive,start,capture);segments=[];events=[];chunker=Cut(6,30,16)
     def emit(s):
         if any(c.isalnum() for c in s):
             if slot and not segments:slot.pause()
@@ -88,9 +96,9 @@ def turn(i):
     send(None);answer=''.join(t for _,t in events);assert '<think>' not in answer
     history.extend([dict(role='user',content=r['input']),dict(role='assistant',content=answer)])
     r.update(events=events,segments=segments,answer=answer,llm_done=ms(),cut=minimum,depth=depth,codebooks=codebooks)
-    if steps:
+    if steps or longcat:
         del r['codebooks'],r['depth']
-        r.update(tts='zipvoice-distill',steps=steps,reference='S')
+        r.update(tts='longcat2-q8' if longcat else 'zipvoice-distill',steps=2 if longcat else steps,reference='S')
     r.update(result.result(timeout=120))
     if slot:
         slot.timer.join();r['yield_ms']=round((slot.end-slot.start)*1000,1)
@@ -103,7 +111,7 @@ try:
         print('prime',prime());send('你好，很高兴见到你。');send(None);receive(clock());matched.run(10)
         for policy in sys.argv[7:]:
             if policy in ('isolated','paced'):
-                if steps:raise ValueError('Use m5 for M5 trace replay')
+                if steps or longcat:raise ValueError('Use m5 for M5 trace replay')
                 src=Path('../pipeline/results/20261217-192059-d6-w500-c0.jsonl')
                 with src.with_name(f'{stamp}-cb{codebooks}-d{depth}-{policy}.jsonl').open('x') as f:
                     for row in list(map(json.loads,src.read_text().splitlines()))[:count]:
@@ -123,6 +131,7 @@ try:
             history.clear()
             path=Path(f'../pipeline/results/{stamp}-cb{codebooks}-d{depth}-w{matched.threshold}-c{minimum}-y{delay}.jsonl')
             if steps:path=path.with_name(f'{stamp}-zipS{steps}-w{matched.threshold}-c{minimum}.jsonl')
+            if longcat:path=path.with_name(f'{stamp}-longcatS-w{matched.threshold}-c{minimum}.jsonl')
             with path.open('x') as f:
                 for i in range(1,count+1):
                     pref=prime();r=turn(i);r.update(prime=pref)

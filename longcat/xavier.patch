@@ -1,0 +1,110 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -293,7 +293,7 @@
+     # Require at least CUDA 12.0. Older toolkits configure fine but die at the
+     # first .cu file. Run this before enable_language(CUDA) because the version
+     # is needed for the default arch list below.
+-    find_package(CUDAToolkit 12.0 REQUIRED)
++    find_package(CUDAToolkit 11.4 REQUIRED)
+
+     # Define default CUDA architectures for every build path.
+     # We stay close to llama.cpp/ggml-cuda here, unless there is a reason
+@@ -3907,23 +3907,17 @@
+
+ if (ENGINE_ENABLE_CUDA AND NOT ENGINE_ENABLE_HIP)
+     target_sources(engine_runtime PRIVATE
+-        src/framework/modules/pitch_extractors/rmvpe_cuda_runtime.cu
+-        src/framework/audio/istft_cuda_runtime.cu
+         src/framework/sampling/torch_random_cuda_runtime.cu
+     )
+     set_source_files_properties(
+-        src/framework/modules/pitch_extractors/rmvpe_cuda_runtime.cu
+-        src/framework/audio/istft_cuda_runtime.cu
+         src/framework/sampling/torch_random_cuda_runtime.cu
+         PROPERTIES
+         CUDA_STANDARD 17
+         CUDA_STANDARD_REQUIRED ON
+     )
+-    set_source_files_properties(src/framework/modules/pitch_extractors/rmvpe_cuda_runtime.cu
+-        PROPERTIES COMPILE_OPTIONS "--use_fast_math")
+-    target_compile_definitions(engine_core PRIVATE ENGINE_HAS_CUDA_RMVPE=1 ENGINE_HAS_CUDA_ISTFT=1 ENGINE_HAS_CUDA_TORCH_RANDOM=1)
+-    target_compile_definitions(engine_runtime PUBLIC ENGINE_HAS_CUDA_RMVPE=1 ENGINE_HAS_CUDA_ISTFT=1 ENGINE_HAS_CUDA_TORCH_RANDOM=1)
+-    target_link_libraries(engine_runtime PRIVATE CUDA::cudart CUDA::cufft)
++    target_compile_definitions(engine_core PRIVATE ENGINE_HAS_CUDA_TORCH_RANDOM=1)
++    target_compile_definitions(engine_runtime PUBLIC ENGINE_HAS_CUDA_TORCH_RANDOM=1)
++    target_link_libraries(engine_runtime PRIVATE CUDA::cudart)
+ endif()
+
+ # Windows decodes narrow strings - argv, file paths, console output - with the
+--- a/src/framework/debug/trace.cpp
++++ b/src/framework/debug/trace.cpp
+@@ -71,11 +71,6 @@
+ }
+
+ std::string format_scalar_double(double value) {
+-    char buffer[64];
+-    const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value, std::chars_format::general);
+-    if (result.ec == std::errc()) {
+-        return std::string(buffer, result.ptr);
+-    }
+     std::ostringstream out;
+     out.precision(17);
+     out << value;
+--- a/app/cli/main.cpp
++++ b/app/cli/main.cpp
+@@ -1097,6 +1097,31 @@
+             if (offline == nullptr) {
+                 throw std::runtime_error("selected task session does not support offline execution");
+             }
++            if (std::getenv("FF_LONGCAT_PIPE")) {
++                FILE *wire = fdopen(3, "wb");
++                if (!wire) throw std::runtime_error("Missing PCM output fd");
++                std::string line;
++                while (std::getline(std::cin,line)) {
++                    auto value = engine::io::json::parse(line);
++                    std::vector<int16_t> pcm;
++                    if (!value.is_null()) {
++                        request.text_input = engine::runtime::Transcript{value.as_string(), "zh"};
++                        auto item = offline->run(request);
++                        const auto &a = item.audio_output.value();
++                        if (a.channels!=1 || a.sample_rate!=24000 || a.samples.empty())
++                            throw std::runtime_error("invalid output");
++                        pcm.reserve(a.samples.size());
++                        for(float x : a.samples) {
++                            if (!std::isfinite(x)) throw std::runtime_error("nonfinite output");
++                            pcm.push_back(static_cast<int16_t>(std::lround(std::clamp(x,-1.f,1.f)*32767.f)));
++                        }
++                    }
++                    uint32_t bytes=pcm.size()*2;
++                    if (fwrite(&bytes,4,1,wire)!=1 || (bytes && fwrite(pcm.data(),1,bytes,wire)!=bytes) || fflush(wire))
++                        throw std::runtime_error("PCM pipe failed");
++                }
++                return 0;
++            }
+             const auto result = offline->run(request);
+             const double wall_ms = duration_ms(std::chrono::steady_clock::now() - session_start);
+             std::cout << "family=" << session->family() << "\n";
+--- a/src/models/longcat_audiodit2/frontend.cpp
++++ b/src/models/longcat_audiodit2/frontend.cpp
+@@ -109,7 +109,7 @@
+         }
+         store->upload();
+         auto config = assets->text;
+-        config.flash_attention = e.backend_type() != core::BackendType::Cpu;
++        config.flash_attention = false;
+         modules::T5EncoderRuntimeConfig policy;
+         policy.label = "longcat_audiodit2.text";
+         auto owner = store;
+--- a/src/models/longcat_audiodit2/denoiser.cpp
++++ b/src/models/longcat_audiodit2/denoiser.cpp
+@@ -44,9 +44,7 @@
+     c.self_attention.rotary.dimensions = c.self_attention.head_dim;
+     c.self_attention.rotary.theta = 100000;
+     c.self_attention.rotary.mode = GGML_ROPE_TYPE_NEOX;
+-    c.self_attention.lowering = backend == core::BackendType::Cpu || backend == core::BackendType::Metal
+-                                    ? modules::ScaledDotProductAttentionLowering::Explicit
+-                                    : modules::ScaledDotProductAttentionLowering::Flash;
++    c.self_attention.lowering = modules::ScaledDotProductAttentionLowering::Explicit;
+     c.cross_attention = c.self_attention;
+     if (backend == core::BackendType::Metal)
+         c.cross_attention.query_projection_precision = GGML_PREC_F32;

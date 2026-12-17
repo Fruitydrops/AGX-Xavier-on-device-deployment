@@ -32,7 +32,10 @@ def load(name, path, cut):
             r['phrase'] = r['parts'][0][0]
         else:
             assert r['id'] == ref['id']
-            if name.startswith('Z'):
+            if name=='LC':
+                assert (r['tts'],r['reference'],r['steps'])==('longcat2-q8','S',2)
+                assert len(r['blocks'])==len(r['segments'])
+            elif name.startswith('Z'):
                 assert (r['tts'],r['reference'],r['steps']) == ('zipvoice-distill','S',int(name[1:]))
                 assert len(r['blocks']) == len(r['segments'])
             else:
@@ -55,9 +58,11 @@ for cut in (0,3):
     if len(sys.argv)>1:
         groups['B12']=load('B12',f'results/{sys.argv[1]}-cb12-d6-w500-c{cut}-y0.jsonl',cut)
     if len(sys.argv)>2:
-        assert len(sys.argv)==4
+        assert len(sys.argv) in (4,5)
         for steps,stamp in zip((4,8),sys.argv[2:]):
             groups[f'Z{steps}']=load(f'Z{steps}',f'results/{stamp}-zipS{steps}-w500-c{cut}.jsonl',cut)
+    if len(sys.argv)==5:
+        groups['LC']=load('LC',f'results/{sys.argv[4]}-longcatS-w500-c{cut}.jsonl',cut)
     print('cut',cut,'P50/P90 ms; paired only')
     for key in ('asr_ms','phrase','first','T1','T1.4','ttfw','T3','T6','synth','debt','done','stable','audio_ms'):
         ids=[i for i in range(1,11) if all(rows[i][key] is not None for rows in groups.values())]
@@ -71,6 +76,7 @@ for cut in (0,3):
         print('B12 all T3',stats(r['T3'] for r in a.values() if r['T3'] is not None))
     if 'Z8' in groups:
         print('same Z4/Z8 texts',sum(groups['Z4'][i]['segments'][0][1]==groups['Z8'][i]['segments'][0][1] for i in a),sum(groups['Z4'][i]['answer']==groups['Z8'][i]['answer'] for i in a))
-        for name in ('Z4','Z8'):
+        for name in ('Z4','Z8','LC'):
+            if name not in groups:continue
             z=groups[name]
             print(name,'TTFW <=2s',sum(r['ttfw']<=2000 for r in z.values()),'stable <=2s',sum(r['stable']<=2000 for r in z.values()),'T6 all',stats(r['T6'] for r in z.values() if r['T6'] is not None),'first duration',stats(r['blocks'][0][1]/24 for r in z.values()))
