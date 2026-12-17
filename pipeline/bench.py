@@ -42,7 +42,14 @@ class SupplyCut(SentenceChunker):
     voiced=0
     def _find_boundary(self):
         s=self._buffer
-        target=(5 if minimum==3 else 13) if not self._emitted else max(5,14-self.voiced) if self._emitted==1 and self.voiced<14 else 20
+        if not self._emitted:
+            target=5 if minimum==3 or early_tail else 13
+        elif self._emitted==1 and self.voiced<14:
+            target=max(5,14-self.voiced)
+        elif early_tail and self.voiced<27:
+            target=max(7,27-self.voiced)
+        else:
+            target=20
         n=0
         for i,ch in enumerate(s):
             n+=ch.isalnum()
@@ -125,7 +132,7 @@ def turn(i):
         r.update(tts='longcat2-q8' if longcat else 'zipvoice-distill',steps=2 if longcat else steps,reference='S')
         if longcat:r['half_decoder']=bool(os.getenv('FF_LC_HALF_DECODER'))
     r.update(result.result(timeout=120))
-    if supply:r.update(supply=True,pauses=yields,cap_ms=delay)
+    if supply:r.update(supply=True,pauses=yields,cap_ms=delay,early_tail=early_tail)
     elif slot:
         slot.timer.join();r['yield_ms']=round((slot.end-slot.start)*1000,1)
     return r
@@ -152,7 +159,8 @@ try:
                         r.update(idx=row['idx'],codebooks=codebooks,sent=sent,source=src.name,match=r['sha256']==row['sha256'])
                         print(json.dumps(r),file=f,flush=True);print(policy,row['idx'],r['first'],r['ttfw'],r['match'])
                 continue
-            supply=policy.startswith('supply:')
+            early_tail=policy.startswith('tail:')
+            supply=early_tail or policy.startswith('supply:')
             if supply:
                 assert longcat
                 policy=policy.split(':',1)[1]

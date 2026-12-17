@@ -1,30 +1,15 @@
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -293,7 +293,7 @@
-     # Require at least CUDA 12.0. Older toolkits configure fine but die at the
-     # first .cu file. Run this before enable_language(CUDA) because the version
-     # is needed for the default arch list below.
+@@ -296 +296 @@
 -    find_package(CUDAToolkit 12.0 REQUIRED)
 +    find_package(CUDAToolkit 11.4 REQUIRED)
-
-     # Define default CUDA architectures for every build path.
-     # We stay close to llama.cpp/ggml-cuda here, unless there is a reason
-@@ -3907,23 +3907,17 @@
-
- if (ENGINE_ENABLE_CUDA AND NOT ENGINE_ENABLE_HIP)
-     target_sources(engine_runtime PRIVATE
+@@ -3910,2 +3909,0 @@
 -        src/framework/modules/pitch_extractors/rmvpe_cuda_runtime.cu
 -        src/framework/audio/istft_cuda_runtime.cu
-         src/framework/sampling/torch_random_cuda_runtime.cu
-     )
-     set_source_files_properties(
+@@ -3915,2 +3912,0 @@
 -        src/framework/modules/pitch_extractors/rmvpe_cuda_runtime.cu
 -        src/framework/audio/istft_cuda_runtime.cu
-         src/framework/sampling/torch_random_cuda_runtime.cu
-         PROPERTIES
-         CUDA_STANDARD 17
-         CUDA_STANDARD_REQUIRED ON
-     )
+@@ -3922,5 +3918,3 @@
 -    set_source_files_properties(src/framework/modules/pitch_extractors/rmvpe_cuda_runtime.cu
 -        PROPERTIES COMPILE_OPTIONS "--use_fast_math")
 -    target_compile_definitions(engine_core PRIVATE ENGINE_HAS_CUDA_RMVPE=1 ENGINE_HAS_CUDA_ISTFT=1 ENGINE_HAS_CUDA_TORCH_RANDOM=1)
@@ -33,29 +18,17 @@
 +    target_compile_definitions(engine_core PRIVATE ENGINE_HAS_CUDA_TORCH_RANDOM=1)
 +    target_compile_definitions(engine_runtime PUBLIC ENGINE_HAS_CUDA_TORCH_RANDOM=1)
 +    target_link_libraries(engine_runtime PRIVATE CUDA::cudart)
- endif()
-
- # Windows decodes narrow strings - argv, file paths, console output - with the
 --- a/src/framework/debug/trace.cpp
 +++ b/src/framework/debug/trace.cpp
-@@ -71,11 +71,6 @@
- }
-
- std::string format_scalar_double(double value) {
+@@ -74,5 +73,0 @@
 -    char buffer[64];
 -    const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value, std::chars_format::general);
 -    if (result.ec == std::errc()) {
 -        return std::string(buffer, result.ptr);
 -    }
-     std::ostringstream out;
-     out.precision(17);
-     out << value;
 --- a/app/cli/main.cpp
 +++ b/app/cli/main.cpp
-@@ -1097,6 +1097,31 @@
-             if (offline == nullptr) {
-                 throw std::runtime_error("selected task session does not support offline execution");
-             }
+@@ -1099,0 +1100,25 @@
 +            if (std::getenv("FF_LONGCAT_PIPE")) {
 +                FILE *wire = fdopen(3, "wb");
 +                if (!wire) throw std::runtime_error("Missing PCM output fd");
@@ -81,47 +54,23 @@
 +                }
 +                return 0;
 +            }
-             const auto result = offline->run(request);
-             const double wall_ms = duration_ms(std::chrono::steady_clock::now() - session_start);
-             std::cout << "family=" << session->family() << "\n";
 --- a/src/models/longcat_audiodit2/frontend.cpp
 +++ b/src/models/longcat_audiodit2/frontend.cpp
-@@ -109,7 +109,7 @@
-         }
-         store->upload();
-         auto config = assets->text;
+@@ -112 +112 @@
 -        config.flash_attention = e.backend_type() != core::BackendType::Cpu;
 +        config.flash_attention = false;
-         modules::T5EncoderRuntimeConfig policy;
-         policy.label = "longcat_audiodit2.text";
-         auto owner = store;
 --- a/src/models/longcat_audiodit2/denoiser.cpp
 +++ b/src/models/longcat_audiodit2/denoiser.cpp
-@@ -44,9 +44,7 @@
-     c.self_attention.rotary.dimensions = c.self_attention.head_dim;
-     c.self_attention.rotary.theta = 100000;
-     c.self_attention.rotary.mode = GGML_ROPE_TYPE_NEOX;
+@@ -47,3 +47 @@
 -    c.self_attention.lowering = backend == core::BackendType::Cpu || backend == core::BackendType::Metal
 -                                    ? modules::ScaledDotProductAttentionLowering::Explicit
 -                                    : modules::ScaledDotProductAttentionLowering::Flash;
 +    c.self_attention.lowering = modules::ScaledDotProductAttentionLowering::Explicit;
-     c.cross_attention = c.self_attention;
-     if (backend == core::BackendType::Metal)
-         c.cross_attention.query_projection_precision = GGML_PREC_F32;
 --- a/src/models/longcat_audiodit2/session.cpp
 +++ b/src/models/longcat_audiodit2/session.cpp
-@@ -24,6 +24,7 @@
-     std::unique_ptr<Frontend> frontend_;
-     std::unique_ptr<Denoiser> denoiser_;
-     std::unique_ptr<codecs::WavVaeRuntime> codec_;
+@@ -26,0 +27 @@
 +    std::vector<float> cached_mono_, cached_moments_;
-
-   public:
-     Session(runtime::TaskSpec task, const runtime::SessionOptions &options, std::shared_ptr<const Assets> assets,
-@@ -120,7 +121,14 @@
-                 v = std::clamp(v * (std::pow(10.f, -6.f / 20.f) / (peak + 1e-8f)), -1.f, 1.f);
-             const size_t hop = static_cast<size_t>(assets_->hop);
-             mono.resize(mono.size() + (hop - mono.size() % hop) % hop + 3 * hop, 0);
+@@ -123 +124,8 @@
 -            const auto moments = codec_->encode_moments(mono);
 +            // Session-local, one exact normalized reference. Sample noise on every call
 +            // so seed changes and the downstream RNG offset keep their original semantics.
@@ -131,20 +80,11 @@
 +                cached_moments_.swap(encoded);
 +            }
 +            const auto &moments = cached_moments_;
-             const auto total = static_cast<int64_t>(moments.size()) / (2 * assets_->latent);
-             prompt_frames = total - 3;
-             if (prompt_frames <= 0)
 --- a/src/framework/codecs/wav_vae_runtime.cpp
 +++ b/src/framework/codecs/wav_vae_runtime.cpp
-@@ -1,3 +1,4 @@
+@@ -0,0 +1 @@
 +#include <cstdlib>
- #include "engine/framework/codecs/wav_vae_runtime.h"
- #include "engine/framework/core/backend_weight_store.h"
- #include "engine/framework/core/prepared_graph.h"
-@@ -68,7 +69,12 @@
-                                                             source->require_f32(tensor.name, shape)));
-             } else
-                 weights.emplace(tensor.name, store.load_tensor(*source, tensor.name,
+@@ -71 +72,21 @@
 -                                                               assets::TensorStorageType::Native, shape));
 +                                                               (std::getenv("FF_LC_HALF_DECODER") &&
 +                                                                tensor.name.find("decoder.") != std::string::npos &&
@@ -152,6 +92,61 @@
 +                                                                (shape.back() == 7 || shape.back() == 1))
 +                                                                   ? assets::TensorStorageType::F16
 +                                                                   : assets::TensorStorageType::Native, shape));
-         }
-         store.upload();
-     }
++        }
++        // Prepare the exact F32 col2im layout once rather than permuting each utterance.
++        if (std::getenv("FF_LC_HALF_DECODER") && e.backend_type()==core::BackendType::Cuda) {
++            for (size_t j=1; j<=strides.size(); ++j) {
++                const auto key=prefix+"decoder.layers."+std::to_string(j)+".layers.1";
++                const auto name=key+".weight";
++                const auto shape=source->require_metadata(name).shape;
++                const auto data=source->require_f32(name,shape);
++                const int64_t rows=shape.at(0), cols=shape.at(1)*shape.at(2);
++                std::vector<float> matrix(data.size());
++                for (int64_t i=0; i<rows; ++i)
++                    for (int64_t k=0; k<cols; ++k)
++                        matrix[k*rows+i]=data[i*cols+k];
++                weights.emplace(key+".packed",store.make_f32(TensorShape::from_dims({cols,rows}),std::move(matrix)));
++            }
+@@ -87,0 +109,2 @@
++            std::optional<TensorValue> packed;
++            if (const auto it=weights.find(p+".packed"); it!=weights.end()) packed=it->second;
+@@ -90 +113 @@
+-                    .build(ctx, x, {weight, b, {}});
++                    .build(ctx, x, {weight, b, packed});
+--- a/external/ggml/src/ggml-cuda/im2col.cu
++++ b/external/ggml/src/ggml-cuda/im2col.cu
+@@ -302,0 +303,22 @@
++// Mono-batch VAE: stage contiguous time samples, then write channel/tap-major columns.
++template<int K, int D>
++static __global__ void ff_audio_columns(const float *x, half *dst, int width, int channels) {
++    constexpr int span = 32 + (K-1)*D;
++    __shared__ float tile[32][span+1];
++    const int c0 = blockIdx.x*32, t0 = blockIdx.y*32;
++    for (int c=threadIdx.y; c<32; c+=8) {
++        for (int j=threadIdx.x; j<span; j+=32) {
++            int t=t0+j-(K/2)*D;
++            tile[c][j] = (unsigned)t < (unsigned)width ? x[(c0+c)*width+t] : 0.f;
++        }
++    }
++    __syncthreads();
++    for (int t=threadIdx.y; t<32 && t0+t<width; t+=8) {
++        #pragma unroll
++        for (int j=0; j<K; ++j) {
++            const int col=j*32+threadIdx.x;
++            dst[((t0+t)*channels+c0)*K+col]=__float2half(tile[col/K][t+(col%K)*D]);
++        }
++    }
++}
++
+@@ -346,0 +369,11 @@
++    if (!is_2D && N==1 && dst->type==GGML_TYPE_F16 && IC%32==0 && IC_IH_IW==IW &&
++        IW==OW && OW<=65535*32 && IC*OW*KW<=INT_MAX && s0==1 && p0==d0*(KW/2) &&
++        (KW==1 || KW==7) && (d0==1 || d0==3 || d0==9)) {
++        dim3 grid(IC/32,(OW+31)/32), block(32,8);
++        half *out=(half *)dst_d;
++        if (KW==1) ff_audio_columns<1,1><<<grid,block,0,stream>>>(src1_d,out,IW,IC);
++        else if (d0==1) ff_audio_columns<7,1><<<grid,block,0,stream>>>(src1_d,out,IW,IC);
++        else if (d0==3) ff_audio_columns<7,3><<<grid,block,0,stream>>>(src1_d,out,IW,IC);
++        else ff_audio_columns<7,9><<<grid,block,0,stream>>>(src1_d,out,IW,IC);
++        return;
++    }
