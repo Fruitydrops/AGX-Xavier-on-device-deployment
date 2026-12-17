@@ -108,3 +108,29 @@
      c.cross_attention = c.self_attention;
      if (backend == core::BackendType::Metal)
          c.cross_attention.query_projection_precision = GGML_PREC_F32;
+--- a/src/models/longcat_audiodit2/session.cpp
++++ b/src/models/longcat_audiodit2/session.cpp
+@@ -24,6 +24,7 @@
+     std::unique_ptr<Frontend> frontend_;
+     std::unique_ptr<Denoiser> denoiser_;
+     std::unique_ptr<codecs::WavVaeRuntime> codec_;
++    std::vector<float> cached_mono_, cached_moments_;
+
+   public:
+     Session(runtime::TaskSpec task, const runtime::SessionOptions &options, std::shared_ptr<const Assets> assets,
+@@ -120,7 +121,14 @@
+                 v = std::clamp(v * (std::pow(10.f, -6.f / 20.f) / (peak + 1e-8f)), -1.f, 1.f);
+             const size_t hop = static_cast<size_t>(assets_->hop);
+             mono.resize(mono.size() + (hop - mono.size() % hop) % hop + 3 * hop, 0);
+-            const auto moments = codec_->encode_moments(mono);
++            // Session-local, one exact normalized reference. Sample noise on every call
++            // so seed changes and the downstream RNG offset keep their original semantics.
++            if (cached_mono_ != mono) {
++                auto encoded = codec_->encode_moments(mono);
++                cached_mono_.swap(mono);
++                cached_moments_.swap(encoded);
++            }
++            const auto &moments = cached_moments_;
+             const auto total = static_cast<int64_t>(moments.size()) / (2 * assets_->latent);
+             prompt_frames = total - 3;
+             if (prompt_frames <= 0)
