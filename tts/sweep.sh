@@ -9,5 +9,5 @@ for tag in "$@"; do
  case "$tag" in pin-*) export M5_PIN=1;; esac
  args=()
  case "$tag" in *short*) args=(short);; esac
- bash gpu.sh bc 2 "$depth" 4 "${args[@]}"
+ case "$tag" in fp16*) M5_DEPTH=raw16 bash gpu.sh bdc 2 2 4 "${args[@]}";; *) bash gpu.sh bc 2 "$depth" 4 "${args[@]}";; esac
  done

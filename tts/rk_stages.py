@@ -74,7 +74,7 @@ def session(path, threads, spin=False):
 
 def language(weights, data, threads, spin=False, emit=None, *, bb_threads=None):
     bb = session(weights/"backbone.onnx", bb_threads or threads)
-    depth = session(weights/"depth_frame.onnx", threads, spin or os.getenv("M5_SPIN")=="1")
+    depth = session(weights.parent/os.getenv("M5_DEPTH",weights.name)/"depth_frame.onnx", threads, spin or os.getenv("M5_SPIN")=="1")
     def run():
         hidden, positions, past = (data[k] for k in ("hidden","positions","past"))
         cached = os.getenv('M5_KV') == '1'

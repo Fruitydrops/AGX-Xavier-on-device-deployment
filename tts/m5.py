@@ -13,7 +13,7 @@ load=round(1000*(clock()-start)); print('init ms',load,flush=True)
 name='results/m5-'+os.getenv('M5_TAG','')+os.getenv('M5_GPU','')+''.join(sys.argv[1:])+'-'+time.strftime('%H%M%S')+'.jsonl'
 with open(name,'x') as f:
  for i,r in enumerate(rows):
-    parts=r['segments'];blocks=[];n=0;begin=clock();peak=0
+    parts=r['segments'];blocks=[];n=0;begin=clock();peak=0;cpu=time.process_time()
     timings=[];h=hashlib.sha256()
     for text in parts:
         for x in v.speak(text,early=True):
@@ -22,5 +22,5 @@ with open(name,'x') as f:
             h.update(x.tobytes())
         timings.append(dict(v.stats,codec_ms=v.codec_ms))
     done=round((clock()-begin)*1000,1);assert peak>0 and n>0
-    result=dict(stages=timings,sha256=h.hexdigest(),index=i,segments=parts,pcm=blocks[0][0],continuous=round(max(t-o/24 for t,k,o in blocks),1),audio=n/24,done=done,blocks=blocks,init_ms=load,peak=peak)
+    result=dict(cpu_s=time.process_time()-cpu,stages=timings,sha256=h.hexdigest(),index=i,segments=parts,pcm=blocks[0][0],continuous=round(max(t-o/24 for t,k,o in blocks),1),audio=n/24,done=done,blocks=blocks,init_ms=load,peak=peak)
     print(json.dumps(result,ensure_ascii=False),file=f,flush=True); print(i,result['pcm'],result['continuous'],round(done/(n/24),3),n/24,flush=True)
