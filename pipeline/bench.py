@@ -6,7 +6,9 @@ import matched
 from windows import measure
 from voice import active_codebooks
 from sentence_chunker import SentenceChunker
-codebooks=active_codebooks()
+steps=int(os.getenv('FF_ZIP_STEPS','0'))
+assert steps in (0,4,8)
+codebooks=active_codebooks() if not steps else None
 clock=time.monotonic
 system=Path('../llm/robot_zh.txt').read_text().strip()
 key=Path(os.environ['AGX_KEY_FILE']).read_text().strip()
@@ -86,6 +88,9 @@ def turn(i):
     send(None);answer=''.join(t for _,t in events);assert '<think>' not in answer
     history.extend([dict(role='user',content=r['input']),dict(role='assistant',content=answer)])
     r.update(events=events,segments=segments,answer=answer,llm_done=ms(),cut=minimum,depth=depth,codebooks=codebooks)
+    if steps:
+        del r['codebooks'],r['depth']
+        r.update(tts='zipvoice-distill',steps=steps,reference='S')
     r.update(result.result(timeout=120))
     if slot:
         slot.timer.join();r['yield_ms']=round((slot.end-slot.start)*1000,1)
@@ -116,6 +121,7 @@ try:
             assert 0<=delay<=1200
             history.clear()
             path=Path(f'../pipeline/results/{stamp}-cb{codebooks}-d{depth}-w{matched.threshold}-c{minimum}-y{delay}.jsonl')
+            if steps:path=path.with_name(f'{stamp}-zipS{steps}-w{matched.threshold}-c{minimum}.jsonl')
             with path.open('x') as f:
                 for i in range(1,count+1):
                     pref=prime();r=turn(i);r.update(prime=pref)

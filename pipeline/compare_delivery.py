@@ -31,10 +31,16 @@ def load(name, path, cut):
             assert r['speech_end_sample'] == int(ref['speech_end_sample']) and r['wav'].endswith(f'{i:02}.wav')
             r['phrase'] = r['parts'][0][0]
         else:
-            assert r['id'] == ref['id'] and r.get('codebooks', 16) == int(name[1:])
+            assert r['id'] == ref['id']
+            if name.startswith('Z'):
+                assert (r['tts'],r['reference'],r['steps']) == ('zipvoice-distill','S',int(name[1:]))
+                assert len(r['blocks']) == len(r['segments'])
+            else:
+                assert r.get('codebooks', 16) == int(name[1:])
             r['phrase'] = r['segments'][0][0]
         assert r['asr_ms'] >= 0 and not r.get('early_endpoint')
         r.update(measure(r['blocks'],r['done'],r.get('rate',24000)))
+        r['synth']=round(r['ttfw']-r['phrase'],1)
         r['stable'] = r['ttfw'] + r['debt']
         r['exact'] = clean(r['input']) == clean(ref['reference'])
         for key in ('1','1.4','3','6'):
@@ -48,8 +54,12 @@ for cut in (0,3):
               'B16':load('B16',f'results/20261217-192059-d6-w500-c{cut}.jsonl',cut)}
     if len(sys.argv)>1:
         groups['B12']=load('B12',f'results/{sys.argv[1]}-cb12-d6-w500-c{cut}-y0.jsonl',cut)
+    if len(sys.argv)>2:
+        assert len(sys.argv)==4
+        for steps,stamp in zip((4,8),sys.argv[2:]):
+            groups[f'Z{steps}']=load(f'Z{steps}',f'results/{stamp}-zipS{steps}-w500-c{cut}.jsonl',cut)
     print('cut',cut,'P50/P90 ms; paired only')
-    for key in ('asr_ms','phrase','first','T1','T1.4','ttfw','T3','T6','debt','stable','audio_ms'):
+    for key in ('asr_ms','phrase','first','T1','T1.4','ttfw','T3','T6','synth','debt','done','stable','audio_ms'):
         ids=[i for i in range(1,11) if all(rows[i][key] is not None for rows in groups.values())]
         print(key,len(ids),*[name+':'+stats(rows[i][key] for i in ids) for name,rows in groups.items()])
     for name,rows in groups.items():
@@ -59,3 +69,8 @@ for cut in (0,3):
         print('B12 all T6',stats(r['T6'] for r in a.values() if r['T6'] is not None),'same answers',sum(a[i]['answer']==b[i]['answer'] for i in a))
         print('B12 earlier TTFW',sum(a[i]['ttfw']<b[i]['ttfw'] for i in a))
         print('B12 all T3',stats(r['T3'] for r in a.values() if r['T3'] is not None))
+    if 'Z8' in groups:
+        print('same Z4/Z8 texts',sum(groups['Z4'][i]['segments'][0][1]==groups['Z8'][i]['segments'][0][1] for i in a),sum(groups['Z4'][i]['answer']==groups['Z8'][i]['answer'] for i in a))
+        for name in ('Z4','Z8'):
+            z=groups[name]
+            print(name,'TTFW <=2s',sum(r['ttfw']<=2000 for r in z.values()),'stable <=2s',sum(r['stable']<=2000 for r in z.values()),'T6 all',stats(r['T6'] for r in z.values() if r['T6'] is not None),'first duration',stats(r['blocks'][0][1]/24 for r in z.values()))

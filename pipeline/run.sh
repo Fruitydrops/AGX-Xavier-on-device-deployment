@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 if [[ ${1:-} == --cb16 ]]; then export M5_CODEBOOKS=16; shift; fi
+if [[ ${1:-} == zip4 || ${1:-} == zip8 ]]; then export FF_ZIP_STEPS=${1#zip}; shift; fi
 stamp=$(date +%Y%m%d-%H%M%S)
 mem(){ grep MemAvailable /proc/meminfo; }
 exec > >(tee "results/$stamp.log") 2>&1
