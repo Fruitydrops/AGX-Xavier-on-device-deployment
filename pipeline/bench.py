@@ -1,6 +1,7 @@
 import os,sys,time,json,struct,subprocess,urllib.request,threading,hashlib
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
+import signal
 import matched
 from windows import measure
 from sentence_chunker import SentenceChunker
@@ -43,13 +44,30 @@ def receive(start):
     done=round(1000*(clock()-start),1)
     return dict(blocks=blocks,done=done,sha256=h.hexdigest(),**measure(blocks,done))
 
+class YieldSlot:
+    # Only the single-use benchmark child of run.sh. Never target a shared service.
+    def __init__(self):
+        self.pid=int(os.environ['BENCH_LLM_PID'])
+        assert Path(f'/proc/{self.pid}/exe').resolve().name=='llama-server'
+        assert Path(f'/proc/{self.pid}/environ').read_bytes().split(b'\0').count(('AGX_KEY_FILE='+os.environ['AGX_KEY_FILE']).encode())==1
+        self.start=self.end=None
+        self.timer=threading.Timer(delay/1000,self.resume)
+    def pause(self):
+        self.start=clock();os.kill(self.pid,signal.SIGSTOP);self.timer.start()
+    def resume(self):
+        if self.start and not self.end:
+            os.kill(self.pid,signal.SIGCONT);self.end=clock()
+
 def turn(i):
     r=matched.run(i);start=clock()-r['asr_ms']/1000
     assert r['input'] and r['asr_ms']>=0
     def ms():return round(1000*(clock()-start),1)
+    slot=YieldSlot() if delay else None
     result=pool.submit(receive,start);segments=[];events=[];chunker=Cut(6,30,16)
     def emit(s):
-        if any(c.isalnum() for c in s):segments.append([ms(),s]);send(s)
+        if any(c.isalnum() for c in s):
+            if slot and not segments:slot.pause()
+            segments.append([ms(),s]);send(s)
     with post('v1/chat/completions',messages=messages(r['input']),stream=True,temperature=0,max_tokens=96,cache_prompt=True,chat_template_kwargs={'enable_thinking':False}) as resp:
         for line in resp:
             if not line.startswith(b'data:'):continue
@@ -66,7 +84,10 @@ def turn(i):
     send(None);answer=''.join(t for _,t in events);assert '<think>' not in answer
     history.extend([dict(role='user',content=r['input']),dict(role='assistant',content=answer)])
     r.update(events=events,segments=segments,answer=answer,llm_done=ms(),cut=minimum,depth=depth)
-    r.update(result.result(timeout=120));return r
+    r.update(result.result(timeout=120))
+    if slot:
+        slot.timer.join();r['yield_ms']=round((slot.end-slot.start)*1000,1)
+    return r
 
 stamp=sys.argv[3];depth=int(sys.argv[4]);count=int(sys.argv[5]);matched.threshold=int(sys.argv[6]);history=[]
 worker=subprocess.Popen(['bash','../pipeline/worker.sh','bc',str(depth)],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
@@ -89,9 +110,10 @@ try:
                         r.update(idx=row['idx'],sent=sent,source=src.name,match=r['sha256']==row['sha256'])
                         print(json.dumps(r),file=f,flush=True);print(policy,row['idx'],r['first'],r['ttfw'],r['match'])
                 continue
-            minimum=int(policy)
+            minimum=int(policy.split(':')[0]);delay=int(policy.split(':')[1]) if ':' in policy else 0
+            assert 0<=delay<=1200
             history.clear()
-            path=Path(f'../pipeline/results/{stamp}-d{depth}-w{matched.threshold}-c{minimum}.jsonl')
+            path=Path(f'../pipeline/results/{stamp}-d{depth}-w{matched.threshold}-c{minimum}-y{delay}.jsonl')
             with path.open('x') as f:
                 for i in range(1,count+1):
                     pref=prime();r=turn(i);r.update(prime=pref)
