@@ -17,12 +17,13 @@ bash m5.sh bc > ../.cache/asr-m5.log 2>&1 & pids+=($!)
 for i in {1..90}; do kill -0 "${pids[1]}"; if grep -q '^READY' ../.cache/asr-m5.log; then break; fi; sleep 1; done
 grep '^READY' ../.cache/asr-m5.log
 mem
+if [[ ${1:-} == six ]]; then THREADS=6; LIVE_THREADS=6; shift; fi
 for m in "$@"; do
  if [[ $m == live* ]]; then
-   PYTHONPATH=../.tools/asr310:../.tools/m5-site OPENBLAS_NUM_THREADS=1 ../.venv/m5/bin/python replay.py "${m#live}" 4 720 > "results/$stamp-$m.jsonl"
+   PYTHONPATH=../.tools/asr310:../.tools/m5-site OPENBLAS_NUM_THREADS=1 ../.venv/m5/bin/python replay.py "${m#live}" "${LIVE_THREADS:-4}" 720 > "results/$stamp-$m-${LIVE_THREADS:-4}.jsonl"
    continue
  fi
- for n in 2 4; do
+ for n in ${THREADS:-2 4}; do
   PYTHONPATH=../.tools/asr310:../.tools/m5-site OPENBLAS_NUM_THREADS=1 ../.venv/m5/bin/python bench.py "$m" "$n" > "results/$stamp-$m-$n.jsonl"
  done
 done
