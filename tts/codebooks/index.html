@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M5 · 码本试听</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f4ef;color:#202e2b;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(94%,820px);margin:5vh auto}
+header,nav,.row,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}
+h1{font-size:26px;margin:8px 0}small,.sub{color:#546560;font-size:14px}
+button,select,a{font:inherit;color:inherit}
+button,select{cursor:pointer;border:1px solid #bec9c4;border-radius:9px;background:#fff;padding:8px 14px}
+button:disabled{opacity:.5;cursor:default}
+button:hover:not(:disabled),button[aria-pressed=true],button.primary{background:#075748;color:#fff;border-color:#075748}
+nav{margin:18px 0}select{min-width:0;flex:1;width:155px}
+blockquote{margin:14px 0;padding:14px 18px;background:#e3ede5;border-radius:10px;font-size:18px}
+.tools{margin:16px 0}.row{padding:13px 16px;background:white;border:1px solid #dfdfd8;border-radius:12px;margin:9px 0}
+.row.active{border-color:#087a63;box-shadow:0 0 0 1px #087a63}
+.row b{min-width:125px}.row audio{flex:1;min-width:190px;width:100%;height:42px}
+.row a{font-size:13px;color:#366359}.row span{width:100%;color:#535f59;font-size:14px}
+footer{font-size:13px;color:#586560;margin-top:24px}
+</style>
+<main>
+<header><h1>M5 · 码本试听</h1><small>AGX Xavier　/　B 音色　/　24 kHz</small></header>
+<nav>
+<button id="full" aria-pressed="true">实际生成</button>
+<button id="decode" aria-pressed="false">仅减少解码</button>
+</nav>
+<div id="desc" class="sub"></div>
+<nav><button id="prev" aria-label="上一句">←</button><select id="sample" aria-label="测试句"></select><button id="next" aria-label="下一句">→</button></nav>
+<blockquote id="ref"></blockquote>
+<div class="tools">
+<button class="primary" id="pair">连听 16 → 8</button>
+<button id="all">依次试听全部</button>
+<button id="stop">停止</button>
+<label><input id="show" type="checkbox"> 显示 ASR 回听</label>
+</div>
+<div id="list" aria-live="polite"></div>
+<footer>原始 PCM16，无音量归一化或降噪。建议先听短句，再用第 04 条长句检查重复、漏字和尾音。ASR 回听仅辅助判断内容，不代表音色或自然度评分。</footer>
+</main>
+<script src="samples.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const ids=[6,7,8,9,10,1,2,3,4,5];
+const labels={B16:'16 码本 · 原版',B12:'12 码本',B8:'8 码本',B6:'6 码本',A12:'12 码本',A8:'8 码本',A6:'6 码本',A4:'4 码本'};
+let full=true,players={},playlist=[],timer;
+const row=(id,key)=>samples.find(r=>r.idx===id&&r.key===key);
+for(const id of ids){
+  const text=row(id,'B16').ref;
+  $('sample').add(new Option(`${String(id).padStart(2,'0')}　${text.slice(0,23)}${text.length>23?'…':''}`,id));
+}
+function stop(){
+  clearTimeout(timer);playlist=[];
+  for(const a of Object.values(players)){a.pause();a.currentTime=0;a.parentElement.classList.remove('active')}
+}
+function playNext(){
+  if(!playlist.length)return;
+  const a=players[playlist.shift()];a.currentTime=0;
+  a.play().catch(()=>{playlist=[]});
+}
+function sequence(keys){stop();playlist=keys.filter(k=>players[k]);playNext()}
+function draw(){
+  stop();players={};$('list').replaceChildren();
+  const id=Number($('sample').value);
+  $('ref').textContent=row(id,'B16').ref;
+  $('desc').textContent=full?'Depth、下一帧反馈和解码一起减码。先听这一组，判断加速后的语音能否使用。':'使用同一份 16 码本生成结果，只减少解码层数。语速和时长不变，便于比较音色细节。';
+  $('full').setAttribute('aria-pressed',String(full));
+  $('decode').setAttribute('aria-pressed',String(!full));
+  for(const key of full?['B16','B12','B8','B6']:['B16','A12','A8','A6','A4']){
+    const rec=row(id,key),box=document.createElement('div');box.className='row';
+    const b=document.createElement('b');b.textContent=labels[key];box.append(b);
+    $('list').append(box);
+    if(!rec){box.append('未正常生成');continue}
+    const a=new Audio();a.controls=true;a.preload='metadata';
+    a.src=`audio/${String(id).padStart(2,'0')}-${key}.wav`;players[key]=a;
+    a.onplay=()=>{for(const p of Object.values(players))if(p!==a)p.pause();box.classList.add('active')};
+    a.onpause=()=>box.classList.remove('active');
+    a.onended=()=>{if(playlist.length)timer=setTimeout(playNext,550)};
+    a.onpointerdown=()=>{clearTimeout(timer);playlist=[]};
+    const link=document.createElement('a');link.href=a.src;link.download='';link.textContent='WAV';
+    const transcript=document.createElement('span');transcript.hidden=!$('show').checked;
+    transcript.textContent='回听：'+(rec.text||'未识别到文字');box.append(a,link,transcript);
+  }
+  $('pair').disabled=!players[full?'B8':'A8'];
+}
+$('sample').onchange=draw;
+function move(delta){$('sample').selectedIndex=($('sample').selectedIndex+delta+ids.length)%ids.length;draw()}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('full').onclick=()=>{full=true;draw()};$('decode').onclick=()=>{full=false;draw()};
+$('pair').onclick=()=>sequence(['B16',full?'B8':'A8']);
+$('all').onclick=()=>sequence(Object.keys(players));$('stop').onclick=stop;
+$('show').onchange=()=>document.querySelectorAll('.row span').forEach(el=>el.hidden=!$('show').checked);
+draw();
+</script>
+</html>
