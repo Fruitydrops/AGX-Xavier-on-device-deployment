@@ -40,13 +40,14 @@ for key in ('A12', 'A8', 'A6', 'A4', 'B12', 'B8', 'B6'):
               *(round(x, 3) for x in (min(ratios), statistics.median(ratios), max(ratios))),
               'aligned SNR dB', round(statistics.median(snrs), 2) if snrs else '-')
 
-for mode in ('A', 'B'):
-    sequence = [(i, k) for i in (6, 7, 9) if (i, mode+'8') in clips for k in ('B16', mode+'8')]
+for variant in ('A8', 'B8', 'A12', 'B12'):
+    ids = (6, 7, 9, 4) if variant.endswith('12') else (6, 7, 9)
+    sequence = [(i, k) for i in ids if (i, variant) in clips for k in ('B16', variant)]
     if not sequence:
         continue
-    with wave.open(str(root / f'{mode}-16-vs-8.wav'), 'wb') as f:
+    with wave.open(str(root / f'{variant[0]}-16-vs-{variant[1:]}.wav'), 'wb') as f:
         f.setparams((1, 2, 24000, 0, 'NONE', 'NONE'))
         for i, key in sequence:
             f.writeframes(clips[i, key])
             f.writeframes(bytes(24000 if key == 'B16' else 48000))
-    print(mode, sequence)
+    print(variant, sequence)

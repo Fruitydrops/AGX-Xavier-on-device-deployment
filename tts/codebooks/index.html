@@ -32,7 +32,8 @@ footer{font-size:13px;color:#586560;margin-top:24px}
 <nav><button id="prev" aria-label="上一句">←</button><select id="sample" aria-label="测试句"></select><button id="next" aria-label="下一句">→</button></nav>
 <blockquote id="ref"></blockquote>
 <div class="tools">
-<button class="primary" id="pair">连听 16 → 8</button>
+<button class="primary" id="pair12">连听 16 → 12</button>
+<button id="pair">连听 16 → 8</button>
 <button id="all">依次试听全部</button>
 <button id="stop">停止</button>
 <label><input id="show" type="checkbox"> 显示 ASR 回听</label>
@@ -84,12 +85,14 @@ function draw(){
     transcript.textContent='回听：'+(rec.text||'未识别到文字');box.append(a,link,transcript);
   }
   $('pair').disabled=!players[full?'B8':'A8'];
+  $('pair12').disabled=!players[full?'B12':'A12'];
 }
 $('sample').onchange=draw;
 function move(delta){$('sample').selectedIndex=($('sample').selectedIndex+delta+ids.length)%ids.length;draw()}
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
 $('full').onclick=()=>{full=true;draw()};$('decode').onclick=()=>{full=false;draw()};
 $('pair').onclick=()=>sequence(['B16',full?'B8':'A8']);
+$('pair12').onclick=()=>sequence(['B16',full?'B12':'A12']);
 $('all').onclick=()=>sequence(Object.keys(players));$('stop').onclick=stop;
 $('show').onchange=()=>document.querySelectorAll('.row span').forEach(el=>el.hidden=!$('show').checked);
 draw();
