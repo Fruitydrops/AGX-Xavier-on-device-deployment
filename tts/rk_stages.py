@@ -72,9 +72,12 @@ def session(path, threads, spin=False):
     return model
 
 
-def language(weights, data, threads, spin=False, emit=None, *, bb_threads=None):
+def language(weights, data, threads, spin=False, emit=None, *, bb_threads=None, variant=None):
     bb = session(weights/"backbone.onnx", bb_threads or threads)
-    depth = session(weights.parent/os.getenv("M5_DEPTH",weights.name)/"depth_frame.onnx", threads, spin or os.getenv("M5_SPIN")=="1")
+    depth_dir = variant or weights.parent / os.getenv("M5_DEPTH", weights.name)
+    depth = session(depth_dir / "depth_frame.onnx", threads, spin or os.getenv("M5_SPIN")=="1")
+    if variant and depth.get_outputs()[0].shape[-1] != 12:
+        raise ValueError("Expected a 12-codebook Depth graph")
     def run():
         hidden, positions, past = (data[k] for k in ("hidden","positions","past"))
         cached = os.getenv('M5_KV') == '1'
@@ -126,10 +129,18 @@ def language(weights, data, threads, spin=False, emit=None, *, bb_threads=None):
     return run
 
 
-def codec(weights, data, threads, streaming=False):
+def codec(weights, data, threads, streaming=False, *, variant=None):
     meta = json.loads((weights/"codec_cached.json").read_text())
-    dec = session(weights/"codec_decoder_cached.onnx", threads)
+    dec = session((variant or weights)/"codec_decoder_cached.onnx", threads)
     def decode(codes, offset, state):
+        # Reference voice prefix uses the original 16 levels. At runtime the
+        # B12 decoder maps reserved index 2048 to an exact zero residual.
+        if variant and offset:
+            if codes.shape[1] != 12:
+                raise ValueError("Expected 12 generated codebooks")
+            padded = np.full((len(codes), 16), 2048, dtype=np.int64)
+            padded[:, :12] = codes
+            codes = padded
         x = np.ascontiguousarray(codes.T[None], dtype=np.int64)
         assert len(meta["inputs"]) == len(state)+2
         feed = dict(zip(meta["inputs"],[x,np.array([offset],np.int64),*state]))

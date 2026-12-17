@@ -16,7 +16,7 @@ def session(path,*args,**kwargs):
     if path.name=='codec_decoder_cached.onnx':path=cb/path.name
     return original(path,*args,**kwargs)
 stages.session=session
-v=Voice(root,bb_threads=2,depth_threads=6,codec_threads=4,voice_b=True)
+v=Voice(root,bb_threads=2,depth_threads=6,codec_threads=4,voice_b=True,codebooks=16)
 real_decode=v.decode
 cache={}
 def decode(codes,offset,state):

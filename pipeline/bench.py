@@ -4,7 +4,9 @@ from concurrent.futures import ThreadPoolExecutor
 import signal
 import matched
 from windows import measure
+from voice import active_codebooks
 from sentence_chunker import SentenceChunker
+codebooks=active_codebooks()
 clock=time.monotonic
 system=Path('../llm/robot_zh.txt').read_text().strip()
 key=Path(os.environ['AGX_KEY_FILE']).read_text().strip()
@@ -83,7 +85,7 @@ def turn(i):
     assert segments
     send(None);answer=''.join(t for _,t in events);assert '<think>' not in answer
     history.extend([dict(role='user',content=r['input']),dict(role='assistant',content=answer)])
-    r.update(events=events,segments=segments,answer=answer,llm_done=ms(),cut=minimum,depth=depth)
+    r.update(events=events,segments=segments,answer=answer,llm_done=ms(),cut=minimum,depth=depth,codebooks=codebooks)
     r.update(result.result(timeout=120))
     if slot:
         slot.timer.join();r['yield_ms']=round((slot.end-slot.start)*1000,1)
@@ -97,7 +99,7 @@ try:
         for policy in sys.argv[7:]:
             if policy in ('isolated','paced'):
                 src=Path('../pipeline/results/20261217-192059-d6-w500-c0.jsonl')
-                with src.with_name(f'{stamp}-d{depth}-{policy}.jsonl').open('x') as f:
+                with src.with_name(f'{stamp}-cb{codebooks}-d{depth}-{policy}.jsonl').open('x') as f:
                     for row in list(map(json.loads,src.read_text().splitlines()))[:count]:
                         start=clock();result=pool.submit(receive,start)
                         def until(ts):
@@ -107,13 +109,13 @@ try:
                             until(ts);sent.append(round(1000*(clock()-start),1));send(text)
                         until(row['llm_done'])
                         send(None);r=result.result(timeout=120)
-                        r.update(idx=row['idx'],sent=sent,source=src.name,match=r['sha256']==row['sha256'])
+                        r.update(idx=row['idx'],codebooks=codebooks,sent=sent,source=src.name,match=r['sha256']==row['sha256'])
                         print(json.dumps(r),file=f,flush=True);print(policy,row['idx'],r['first'],r['ttfw'],r['match'])
                 continue
             minimum=int(policy.split(':')[0]);delay=int(policy.split(':')[1]) if ':' in policy else 0
             assert 0<=delay<=1200
             history.clear()
-            path=Path(f'../pipeline/results/{stamp}-d{depth}-w{matched.threshold}-c{minimum}-y{delay}.jsonl')
+            path=Path(f'../pipeline/results/{stamp}-cb{codebooks}-d{depth}-w{matched.threshold}-c{minimum}-y{delay}.jsonl')
             with path.open('x') as f:
                 for i in range(1,count+1):
                     pref=prime();r=turn(i);r.update(prime=pref)

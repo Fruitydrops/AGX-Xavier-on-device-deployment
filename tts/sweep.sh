@@ -1,6 +1,7 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")"
+export M5_CODEBOOKS=16  # historical weight/placement controls
 for tag in "$@"; do
  export M5_TAG="$tag-" M5_PIN=0 M5_SPIN=0 M5_KV=0 depth=6
  case "$tag" in *spin*) export M5_SPIN=1;; esac
