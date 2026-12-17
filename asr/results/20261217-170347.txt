@@ -1,0 +1,11 @@
+MemAvailable:   25732364 kB
+MemAvailable:   25424100 kB
+READY
+MemAvailable:   21908560 kB
+api2 exact 10 edits 0 / 119 asr_ms 343.5 469.0
+[]
+control exact 8 edits 2 / 119 asr_ms 1131.0 1261.0
+filtered exact 8 edits 2 / 119 asr_ms 752.0 781.0
+[(7, '电话手表因如何选购', '电话手表应如何选购'), (9, '还有谁能预测的准呢', '还有谁能预测得准呢')]
+results/20261217-170347-livepara.jsonl exact 8 edits 2 / 119 asr_ms 750.2 780.3
+[(7, '电话手表因如何选购', '电话手表应如何选购'), (9, '还有谁能预测的准呢', '还有谁能预测得准呢')]

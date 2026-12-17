@@ -1,0 +1,13 @@
+f3cca9f77bb9d93c8fcbfb63ae617b6b1ee96818df3aa3b151c40658fe38594f  ../models/asr/decoder.int8.onnx
+81a70226a8934e6ed92aa1d4fc486b428b5398e2f2619ed4897b7294cab90e9a  ../models/asr/encoder.int8.onnx
+59aba8873a2ed1e122c25fee421e25f283b63290efbde85c1f01a853d83cb6e6  ../models/asr/tokens.txt
+ba86bbc23ed66cda859dfd5e04438027fe3171f63677962d34c5457a972cebb5  ../models/asr/audio/01.wav
+91951662c5fd01b5126f7e5dcdd4e78d4cbc75a24f9012dd6bdf280c80e4f3c9  ../models/asr/audio/02.wav
+b943c89ef3cc488dc09dc2b882f2fd27f07bd03f03b202cd6e5cc039cb858047  ../models/asr/audio/03.wav
+cc2da521919a65fb0586cb35dd1adadbba49fcf86f88a7218eaff967d5d452e7  ../models/asr/audio/04.wav
+de17ea4f610d9331a18c4a9d5855871577905b870eab7253685c0204312ddd81  ../models/asr/audio/05.wav
+7ea72e1f8a04dd9c4580e09973bfcfe1728088c62e10ad91b8d923381fbfeedd  ../models/asr/audio/06.wav
+39b183580ccb540c9cdee6e869960676cc031808b06ce7b5498ad15c0a22421e  ../models/asr/audio/07.wav
+85f7981542bca45a1384bc6affdd06cfab3791774b2930c47dde6b0e717fec3f  ../models/asr/audio/08.wav
+fa490f7ee83a68a6b72d2f86d3a8274e40583e609051596babc19c61ace21265  ../models/asr/audio/09.wav
+2e95fac856d5eb4a5102346977a6e5a2a6d7fa2f0f0a46f8fccc09d4f742a8e1  ../models/asr/audio/10.wav
