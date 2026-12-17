@@ -37,9 +37,24 @@ class Cut(SentenceChunker):
         for i,ch in enumerate(s):
             if i>=minimum and (ch=='，' or (ch==',' and (minimum!=3 or not s[i-1].isdigit()))):return i+1
 
+class SupplyCut(SentenceChunker):
+    # Target enough voiced text to cross the 3s mark by packet two.
+    voiced=0
+    def _find_boundary(self):
+        s=self._buffer
+        target=(5 if minimum==3 else 13) if not self._emitted else max(5,14-self.voiced) if self._emitted==1 and self.voiced<14 else 20
+        n=0
+        for i,ch in enumerate(s):
+            n+=ch.isalnum()
+            if n>=target and ch in '，。！？!?；;：～~…\n':
+                self.voiced+=n
+                return i+1
+        if len(s)>=48:
+            self.voiced+=sum(c.isalnum() for c in s[:48]);return 48
+
 def send(text):
     worker.stdin.write((json.dumps(text)+'\n').encode());worker.stdin.flush()
-def receive(start, capture=None):
+def receive(start, capture=None, ready=()):
     if capture:pcm=bytearray()
     blocks=[];n=0;h=hashlib.sha256()
     while True:
@@ -47,6 +62,7 @@ def receive(start, capture=None):
         if not size:break
         data=worker.stdout.read(size);assert len(data)==size and size%2==0
         blocks.append([round(1000*(clock()-start),1),size//2,n]);n+=size//2;h.update(data)
+        if len(blocks)<=len(ready):ready[len(blocks)-1].set()
         if capture:pcm.extend(data)
     done=round(1000*(clock()-start),1)
     if capture:
@@ -75,11 +91,19 @@ def turn(i):
     def ms():return round(1000*(clock()-start),1)
     slot=YieldSlot() if delay else None
     capture=Path(f'/dev/shm/lc-{stamp}-c{minimum}-{i:02}.wav') if longcat else None
-    result=pool.submit(receive,start,capture);segments=[];events=[];chunker=Cut(6,30,16)
+    ready=[threading.Event(),threading.Event()] if supply else []
+    yields=[]
+    result=pool.submit(receive,start,capture,ready);segments=[];events=[];chunker=(SupplyCut if supply else Cut)(6,30,16)
     def emit(s):
         if any(c.isalnum() for c in s):
-            if slot and not segments:slot.pause()
+            if supply and len(segments)<2:
+                gate=YieldSlot();gate.pause()
+            elif slot and not segments:slot.pause()
             segments.append([ms(),s]);send(s)
+            if supply and len(segments)<=2:
+                ready[len(segments)-1].wait(delay/1000)
+                gate.timer.cancel();gate.timer.join();gate.resume()
+                yields.append(round((gate.end-gate.start)*1000,1))
     with post('v1/chat/completions',messages=messages(r['input']),stream=True,temperature=0,max_tokens=96,cache_prompt=True,chat_template_kwargs={'enable_thinking':False}) as resp:
         for line in resp:
             if not line.startswith(b'data:'):continue
@@ -99,8 +123,10 @@ def turn(i):
     if steps or longcat:
         del r['codebooks'],r['depth']
         r.update(tts='longcat2-q8' if longcat else 'zipvoice-distill',steps=2 if longcat else steps,reference='S')
+        if longcat:r['half_decoder']=bool(os.getenv('FF_LC_HALF_DECODER'))
     r.update(result.result(timeout=120))
-    if slot:
+    if supply:r.update(supply=True,pauses=yields,cap_ms=delay)
+    elif slot:
         slot.timer.join();r['yield_ms']=round((slot.end-slot.start)*1000,1)
     return r
 
@@ -126,8 +152,12 @@ try:
                         r.update(idx=row['idx'],codebooks=codebooks,sent=sent,source=src.name,match=r['sha256']==row['sha256'])
                         print(json.dumps(r),file=f,flush=True);print(policy,row['idx'],r['first'],r['ttfw'],r['match'])
                 continue
+            supply=policy.startswith('supply:')
+            if supply:
+                assert longcat
+                policy=policy.split(':',1)[1]
             minimum=int(policy.split(':')[0]);delay=int(policy.split(':')[1]) if ':' in policy else 0
-            assert 0<=delay<=1200
+            assert 0<=delay<=1200 and (not supply or delay>0)
             history.clear()
             path=Path(f'../pipeline/results/{stamp}-cb{codebooks}-d{depth}-w{matched.threshold}-c{minimum}-y{delay}.jsonl')
             if steps:path=path.with_name(f'{stamp}-zipS{steps}-w{matched.threshold}-c{minimum}.jsonl')

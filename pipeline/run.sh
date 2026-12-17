@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 case ${1:-} in
     --cb16) export M5_CODEBOOKS=16 FF_ZIP_STEPS=0; shift ;;
+    longcat-half) export FF_LC_HALF_DECODER=1 FF_LONGCAT_PIPE=1 FF_ZIP_STEPS=0; shift ;;
     longcat) export FF_LONGCAT_PIPE=1 FF_ZIP_STEPS=0; shift ;;
     m5) export FF_ZIP_STEPS=0; shift ;;
     zip4|zip8) export FF_ZIP_STEPS=${1#zip}; shift ;;

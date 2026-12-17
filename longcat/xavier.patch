@@ -134,3 +134,24 @@
              const auto total = static_cast<int64_t>(moments.size()) / (2 * assets_->latent);
              prompt_frames = total - 3;
              if (prompt_frames <= 0)
+--- a/src/framework/codecs/wav_vae_runtime.cpp
++++ b/src/framework/codecs/wav_vae_runtime.cpp
+@@ -1,3 +1,4 @@
++#include <cstdlib>
+ #include "engine/framework/codecs/wav_vae_runtime.h"
+ #include "engine/framework/core/backend_weight_store.h"
+ #include "engine/framework/core/prepared_graph.h"
+@@ -68,7 +69,12 @@
+                                                             source->require_f32(tensor.name, shape)));
+             } else
+                 weights.emplace(tensor.name, store.load_tensor(*source, tensor.name,
+-                                                               assets::TensorStorageType::Native, shape));
++                                                               (std::getenv("FF_LC_HALF_DECODER") &&
++                                                                tensor.name.find("decoder.") != std::string::npos &&
++                                                                tensor.name.find(".weight") != std::string::npos &&
++                                                                (shape.back() == 7 || shape.back() == 1))
++                                                                   ? assets::TensorStorageType::F16
++                                                                   : assets::TensorStorageType::Native, shape));
+         }
+         store.upload();
+     }
