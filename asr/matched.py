@@ -1,6 +1,6 @@
 from runtime import *
 
-threshold=int(sys.argv[3])
+threshold=int(sys.argv[3]) if __name__ == "__main__" else 500
 from endpoint import quiet
 def feed(s,x):
     s.accept_waveform(16000,x)
@@ -41,8 +41,9 @@ def run(i,g=-1):
             return dict(limit=threshold,gap=g,idx=i if g<0 else u,id=row['id'],reference=row['reference'],input=draft,asr_ms=(clock()-t)*1000-end/16,ready_ms=ready,attempts=attempts,cut_ms=(j-end)/16)
     return dict(limit=threshold,gap=g,idx=i if g<0 else u,input='',reference=row['reference'],asr_ms=None,cut_ms=None)
 
-run(10)
-for threshold in ([700] if "--700" in sys.argv else [300,500,700]):
-    for i in range(1,11):print(json.dumps(run(i),ensure_ascii=False),flush=True)
-    for g in [0,*range(200,801,50),1000]:
-        for i in (1,7):print(json.dumps(run(i,g),ensure_ascii=False),flush=True)
+if __name__ == "__main__":
+    run(10)
+    for threshold in ([700] if "--700" in sys.argv else [300,500,700]):
+        for i in range(1,11):print(json.dumps(run(i),ensure_ascii=False),flush=True)
+        for g in [0,*range(200,801,50),1000]:
+            for i in (1,7):print(json.dumps(run(i,g),ensure_ascii=False),flush=True)

@@ -1,0 +1,85 @@
+import os,sys,time,json,struct,subprocess,urllib.request,threading,hashlib
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+import matched
+from windows import measure
+from sentence_chunker import SentenceChunker
+clock=time.monotonic
+system=Path('../llm/robot_zh.txt').read_text().strip()
+key=Path(os.environ['AGX_KEY_FILE']).read_text().strip()
+def post(path,**body):
+    req=urllib.request.Request('http://127.0.0.1:8181/'+path,json.dumps(body).encode(),{'Content-Type':'application/json','Authorization':'Bearer '+key})
+    return urllib.request.urlopen(req,timeout=90)
+def messages(q):return [dict(role='system',content=system),*history[-6:],dict(role='user',content=q)]
+def prime():
+    start=clock();marker='FF_NEXT_USER_PLACEHOLDER_963'
+    with post('apply-template',messages=messages(marker),chat_template_kwargs={'enable_thinking':False}) as resp:prompt=json.load(resp)['prompt']
+    assert prompt.count(marker)==1
+    with post('completion',prompt=prompt.split(marker)[0],n_predict=1,temperature=0,cache_prompt=True) as resp:resp.read()
+    return round(1000*(clock()-start),1)
+class Cut(SentenceChunker):
+    def _find_boundary(self):
+        s=self._buffer
+        if self._emitted or not minimum:return super()._find_boundary()
+        if minimum==3:
+            for i,ch in enumerate(s):
+                if i>=5 and ch in '。！？!?；;～~…\n':return i+1
+            if s.startswith(('如果','假如','若是','不是','除非','只要','即使','虽然','要是','倘若')):return None
+        else:
+            boundary=super()._find_boundary()
+            if boundary:return boundary
+        for i,ch in enumerate(s):
+            if i>=minimum and (ch=='，' or (ch==',' and (minimum!=3 or not s[i-1].isdigit()))):return i+1
+
+def send(text):
+    worker.stdin.write((json.dumps(text)+'\n').encode());worker.stdin.flush()
+def receive(start):
+    blocks=[];n=0;h=hashlib.sha256()
+    while True:
+        size,=struct.unpack('<I',worker.stdout.read(4))
+        if not size:break
+        data=worker.stdout.read(size);assert len(data)==size and size%2==0
+        blocks.append([round(1000*(clock()-start),1),size//2,n]);n+=size//2;h.update(data)
+    done=round(1000*(clock()-start),1)
+    return dict(blocks=blocks,done=done,sha256=h.hexdigest(),**measure(blocks,done))
+
+def turn(i):
+    r=matched.run(i);start=clock()-r['asr_ms']/1000
+    assert r['input'] and r['asr_ms']>=0
+    def ms():return round(1000*(clock()-start),1)
+    result=pool.submit(receive,start);segments=[];events=[];chunker=Cut(6,30,16)
+    def emit(s):
+        if any(c.isalnum() for c in s):segments.append([ms(),s]);send(s)
+    with post('v1/chat/completions',messages=messages(r['input']),stream=True,temperature=0,max_tokens=96,cache_prompt=True,chat_template_kwargs={'enable_thinking':False}) as resp:
+        for line in resp:
+            if not line.startswith(b'data:'):continue
+            if line[5:].strip()==b'[DONE]':break
+            obj=json.loads(line[5:]);choice=obj['choices'][0];d=choice['delta'];tok=d.get('content') or ''
+            if choice.get('finish_reason'):r['finish']=choice['finish_reason']
+            assert not d.get('reasoning_content') and not d.get('reasoning')
+            if tok:
+                events.append([ms(),tok])
+                for part in chunker.push(tok):emit(part)
+        else:raise RuntimeError('incomplete SSE')
+    for part in chunker.finish():emit(part)
+    assert segments
+    send(None);answer=''.join(t for _,t in events);assert '<think>' not in answer
+    history.extend([dict(role='user',content=r['input']),dict(role='assistant',content=answer)])
+    r.update(events=events,segments=segments,answer=answer,llm_done=ms(),cut=minimum,depth=depth)
+    r.update(result.result(timeout=120));return r
+
+stamp=sys.argv[3];depth=int(sys.argv[4]);count=int(sys.argv[5]);matched.threshold=int(sys.argv[6]);history=[]
+worker=subprocess.Popen(['bash','../pipeline/worker.sh','bc',str(depth)],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+try:
+    with ThreadPoolExecutor(1) as pool:
+        print('prime',prime());send('你好，很高兴见到你。');send(None);receive(clock());matched.run(10)
+        for minimum in map(int,sys.argv[7:]):
+            history.clear()
+            path=Path(f'../pipeline/results/{stamp}-d{depth}-w{matched.threshold}-c{minimum}.jsonl')
+            with path.open('x') as f:
+                for i in range(1,count+1):
+                    pref=prime();r=turn(i);r.update(prime=pref)
+                    print(json.dumps(r,ensure_ascii=False),file=f,flush=True)
+                    print(i,minimum,r['input'],r['finish'],r['segments'][0],r['first'],r['ttfw'],r['debt'],r['done'])
+finally:
+    worker.terminate();worker.wait(timeout=10)
