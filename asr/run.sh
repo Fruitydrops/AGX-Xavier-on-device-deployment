@@ -18,10 +18,12 @@ for i in {1..90}; do kill -0 "${pids[1]}"; if grep -q '^READY' ../.cache/asr-m5.
 grep '^READY' ../.cache/asr-m5.log
 mem
 if [[ ${1:-} == six ]]; then THREADS=6; LIVE_THREADS=6; shift; fi
+match_args=()
+if [[ ${1:-} == only700 ]]; then match_args=(--700); shift; fi
 for m in "$@"; do
  if [[ $m == matched* ]]; then
    n=6; if [[ $m == matchedpara ]]; then n=4; fi
-   PYTHONPATH=../.tools/asr310:../.tools/m5-site OPENBLAS_NUM_THREADS=1 ../.venv/m5/bin/python matched.py "${m#matched}" "$n" 720 > "results/$stamp-$m.jsonl"
+   PYTHONPATH=../.tools/asr310:../.tools/m5-site OPENBLAS_NUM_THREADS=1 ../.venv/m5/bin/python matched.py "${m#matched}" "$n" 720 "${match_args[@]}" > "results/$stamp-$m.jsonl"
    continue
  fi
  if [[ $m == stress* ]]; then

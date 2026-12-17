@@ -11,7 +11,7 @@ for path in map(Path,sys.argv[1:]):
             r['reference']=r['ref']
         r['exact']=norm(r['reference'])==norm(r['input'])
         r['cut']=r['asr_ms'] is not None and (r['asr_ms']<0 or len(r.get('events',[]))>1)
-    for limit in (300,500,720):
+    for limit in (300,500,700,720):
         a=[x for x in rows if x['limit']==limit and x['gap']==-1]
         b=[x for x in rows if x['limit']==limit and x['gap']>=0]
         if not a:continue

@@ -30,7 +30,7 @@ def one(limit,idx,gap,x,end,ref):
 
 def pair(i,g):
  a=np.load(root/f'input{i}.npy');b=np.load(root/f'input{5 if i==0 else 3}.npy');a=a[:np.flatnonzero(abs(a)>.01)[-1]+1];b=b[np.flatnonzero(abs(b)>.01)[0]:];x=np.r_[a,np.zeros(g*16),b];return x,int(np.flatnonzero(abs(x)>.01)[-1]+1),'你好我叫小明' if i==0 else '我叫什么名字你能听到我说话吗'
-for limit in [300,500,720]:
+for limit in ([700] if "--700" in sys.argv else [300,500,700]):
  if sys.argv[1]=='probe':one(limit,0,1000,*pair(0,1000));continue
  for i in range(1,11):
     f=root/'aishell10'/f'{i:02}';r=json.loads(f.with_suffix('.speech-end.json').read_text());

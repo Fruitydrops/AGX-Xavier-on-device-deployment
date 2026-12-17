@@ -42,7 +42,7 @@ def run(i,g=-1):
     return dict(limit=threshold,gap=g,idx=i if g<0 else u,input='',reference=row['reference'],asr_ms=None,cut_ms=None)
 
 run(10)
-for threshold in [300,500,720]:
+for threshold in ([700] if "--700" in sys.argv else [300,500,700]):
     for i in range(1,11):print(json.dumps(run(i),ensure_ascii=False),flush=True)
     for g in [0,*range(200,801,50),1000]:
         for i in (1,7):print(json.dumps(run(i,g),ensure_ascii=False),flush=True)
