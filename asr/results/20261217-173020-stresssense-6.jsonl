@@ -1,0 +1,28 @@
+{"group": "noise10dB", "i": 0, "reference": "安全真的是移动支付的第一属性吗", "input": "安全真的是移动支付的第一属性吗", "ms": 526.1}
+{"group": "noise10dB", "i": 1, "reference": "我们凭什么征战全世界", "input": "我们凭什么征战全世界", "ms": 493.7}
+{"group": "noise10dB", "i": 2, "reference": "到底发挥了什么作用", "input": "到底发挥了什么作用", "ms": 358.8}
+{"group": "noise10dB", "i": 3, "reference": "面包价格会跟风上涨吗", "input": "面包价格会跟风上涨吗", "ms": 465.3}
+{"group": "noise10dB", "i": 4, "reference": "比如现在的汽车一般采用了哪些新技术", "input": "比如现在的汽车一般采用了哪些新技术", "ms": 597.8}
+{"group": "noise10dB", "i": 5, "reference": "如何重新激活内部潜能", "input": "如何重新激活内部潜能", "ms": 446.8}
+{"group": "noise10dB", "i": 6, "reference": "电话手表应如何选购", "input": "电话手表应如何选购", "ms": 428.0}
+{"group": "noise10dB", "i": 7, "reference": "给孩子买儿童电话手表有必要吗", "input": "给孩子买儿童电话手表有必要吗", "ms": 508.5}
+{"group": "noise10dB", "i": 8, "reference": "还有谁能预测得准呢", "input": "还有谁能预测的准呢", "ms": 394.6}
+{"group": "noise10dB", "i": 9, "reference": "你们如何考虑防止这类事件再次发生", "input": "你们如何考虑防止这类事件再次发生", "ms": 602.5}
+{"group": "short", "i": 0, "reference": "你好", "input": "你好", "ms": 125.5}
+{"group": "short", "i": 1, "reference": "你有哪些功能", "input": "你有哪些功能", "ms": 184.3}
+{"group": "short", "i": 2, "reference": "跟我说一个故事吧", "input": "跟我说一个故事吧", "ms": 205.3}
+{"group": "short", "i": 3, "reference": "你能听到我说话吗", "input": "你能听到我说话吗", "ms": 201.9}
+{"group": "short", "i": 4, "reference": "你会做什么", "input": "你会做什么", "ms": 156.8}
+{"group": "short", "i": 5, "reference": "我叫小明", "input": "我叫小明", "ms": 178.3}
+{"group": "short", "i": 6, "reference": "我叫什么名字", "input": "我叫什么名字", "ms": 175.3}
+{"group": "short", "i": 7, "reference": "一加一等于几", "input": "一加一等于几", "ms": 174.3}
+{"group": "short", "i": 8, "reference": "给我讲个笑话", "input": "给我讲个笑话", "ms": 170.7}
+{"group": "short", "i": 9, "reference": "你喜欢什么颜色", "input": "你喜欢什么颜色", "ms": 203.5}
+{"group": "short", "i": 10, "reference": "再讲个故事吧", "input": "再讲个故事吧", "ms": 175.1}
+{"group": "short", "i": 11, "reference": "谢谢你", "input": "谢谢你", "ms": 151.3}
+{"group": "pause520", "i": 0, "reference": "你好我叫小明", "input": "你好我叫小明", "ms": 287.3}
+{"group": "pause520", "i": 6, "reference": "我叫什么名字你能听到我说话吗", "input": "我叫什么名字你能听到我说话吗", "ms": 368.0}
+{"group": "pause520", "i": 7, "reference": "一加一等于几你喜欢什么颜色", "input": "一加一等于几你喜欢什么颜色", "ms": 361.8}
+{"group": "pause520", "i": 4, "reference": "你会做什么你有哪些功能", "input": "你会做什么你有哪些功能", "ms": 333.8}
+{"group": "english", "i": 0, "reference": "please tell me what this robot can do for me", "input": "please tell me what this robot can do for me", "ms": 393.9}
+{"group": "mixed", "i": 0, "reference": "你好please tell me what this robot can do for me", "input": "please tell me what this robot can do for me", "ms": 460.9}

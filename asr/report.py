@@ -14,5 +14,8 @@ def show(label,r,k):
     print(label,'exact',d.count(0),'edits',sum(d),'/',sum(len(norm(x['reference'])) for x in r),k,round(st.median(v),1),round(v[8],1))
     if k=='tail_ms':print('RTF',round(sum(x['ms'] for x in r)/sum(x['audio_ms'] for x in r),3),'RSS',round(r[-1]['rss_mb']),'peak',round(max(x['peak_ms'] for x in r)))
     if label!='control':print([(i+1,x['input'],x['reference']) for i,x in enumerate(r) if d[i]])
-for m in ['api2','control','filtered']:show(m,[x for x in rows if x['mode']==m],'asr_ms')
-for f in sys.argv[1:]:show(f,list(map(json.loads,open(f))),'asr_ms' if '-live' in f else 'tail_ms')
+if __name__=="__main__":
+ for m in ['api2','control','filtered']:show(m,[x for x in rows if x['mode']==m],'asr_ms')
+for f in sys.argv[1:]:
+ if "stress" in f:continue
+ show(f,list(map(json.loads,open(f))),'asr_ms' if '-live' in f else 'tail_ms')

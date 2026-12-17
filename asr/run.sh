@@ -19,6 +19,10 @@ grep '^READY' ../.cache/asr-m5.log
 mem
 if [[ ${1:-} == six ]]; then THREADS=6; LIVE_THREADS=6; shift; fi
 for m in "$@"; do
+ if [[ $m == stress* ]]; then
+   PYTHONPATH=../.tools/asr310:../.tools/m5-site OPENBLAS_NUM_THREADS=1 ../.venv/m5/bin/python stress.py "${m#stress}" "${LIVE_THREADS:-4}" > "results/$stamp-$m-${LIVE_THREADS:-4}.jsonl"
+   continue
+ fi
  if [[ $m == live* ]]; then
    PYTHONPATH=../.tools/asr310:../.tools/m5-site OPENBLAS_NUM_THREADS=1 ../.venv/m5/bin/python replay.py "${m#live}" "${LIVE_THREADS:-4}" 720 > "results/$stamp-$m-${LIVE_THREADS:-4}.jsonl"
    continue
