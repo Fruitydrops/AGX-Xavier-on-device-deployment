@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 ulimit -c 0
 export OMP_NUM_THREADS=6 OPENBLAS_NUM_THREADS=1
+if [[ ${5:-} == y64 ]]; then export FF_LC_RUNTIME=longcat-q8y64; fi
 source ./runtime.sh
 out=$(mktemp -d /dev/shm/lc-audio-XXXXXX)
 echo "$out"
