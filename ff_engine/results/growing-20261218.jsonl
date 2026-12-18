@@ -1,0 +1,5 @@
+{"idx": 2, "plain": 141.1, "primed": 137.6, "prep": 140.2, "prompt_n": [15, 9], "cache_n": [142, 148], "same": false}
+{"idx": 3, "plain": 150.2, "primed": 144.4, "prep": 147.5, "prompt_n": [15, 9], "cache_n": [181, 187], "same": true}
+{"idx": 4, "plain": 177.4, "primed": 154.9, "prep": 155.3, "prompt_n": [18, 12], "cache_n": [219, 225], "same": true}
+{"idx": 5, "plain": 186.9, "primed": 163.8, "prep": 165.3, "prompt_n": [18, 12], "cache_n": [260, 266], "same": true}
+{"idx": 6, "plain": 174.4, "primed": 169.9, "prep": 172.4, "prompt_n": [16, 10], "cache_n": [306, 312], "same": false}

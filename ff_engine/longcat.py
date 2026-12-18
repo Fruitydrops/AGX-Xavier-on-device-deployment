@@ -25,6 +25,10 @@ class LongCat:
         self._closed = False
         self._pending = None
 
+    @property
+    def alive(self):
+        return self._proc is not None and self._proc.returncode is None
+
     async def _stop(self):
         proc, self._proc = self._proc, None
         if proc is None:
@@ -78,13 +82,20 @@ class LongCat:
                 task.exception()
                 self._pending = None
 
-    async def synthesize_utterance(self, texts: AsyncIterator[str]) -> AsyncIterator[PCM]:
+    async def synthesize_utterance(self, texts: AsyncIterator[str], *, gate=None) -> AsyncIterator[PCM]:
         async with self._busy:
             sequence = 0
             async for text in texts:
                 if not text.strip():
                     continue
-                data = await self._read(text)
+                priority = gate is not None and sequence < 2
+                if priority:
+                    gate(True)
+                try:
+                    data = await self._read(text)
+                finally:
+                    if priority:
+                        gate(False)
                 yield PCM(data, sequence)
                 sequence += 1
             if not sequence:

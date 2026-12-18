@@ -1,0 +1,17 @@
+[Unit]
+Description=Futureform single-robot inference API
+StartLimitIntervalSec=180
+StartLimitBurst=3
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Futureform
+ExecStart=%h/Futureform/services/runtime.sh
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+KillMode=mixed
+UMask=0077
+
+[Install]
+WantedBy=default.target

@@ -1,5 +1,7 @@
 # AGX 离线推理引擎 · 接口草案 v0.1
 
+> 早期方案归档。已实现的分路 HTTP/WS 接口、SDK 和运行说明见 [API.md](API.md)。
+
 ## 部署与职责
 
 AGX 在本机运行 SenseVoiceSmall INT8、Qwen3-4B-Instruct-2507 Q4_K_M 和 LongCat Q8 两步。鲁班猫持有音频设备、对话历史、系统提示词、行为解析、打断决策、RoboTalker 与播放时钟。离线模式整体选择 AGX 后端组，故障显式返回；云端模式由 Face OS 另行选择。
