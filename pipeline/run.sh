@@ -1,7 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ ${1:-} == --qwen-ordered ]]; then export FF_QWEN_ORDERED=1; shift; fi
+case ${1:-} in
+    --qwen-fast|--qwen-ordered|--qwen-stock) export FF_QWEN_BACKEND=${1#--qwen-}; shift ;;
+esac
+source ../services/qwen-backend.sh
 case ${1:-} in
     --cb16) export M5_CODEBOOKS=16 FF_ZIP_STEPS=0; shift ;;
     longcat-y64) export FF_LC_RUNTIME=longcat-q8y64 FF_LC_HALF_DECODER=1 FF_LONGCAT_PIPE=1 FF_ZIP_STEPS=0; shift ;;
@@ -25,6 +28,8 @@ openssl rand -hex 32 > "$k"
 AGX_KEY_FILE=$k bash ../services/llm.sh > ../.cache/asr-llm.log 2>&1 & pids+=($!)
 for i in {1..60}; do kill -0 "${pids[0]}"; if wget -q -T 1 -t 1 -O /dev/null http://127.0.0.1:8181/health; then break; fi; sleep 1; done
 wget -q -T 1 -t 1 -O /dev/null http://127.0.0.1:8181/health
+if [[ -n $qwen_lib ]]; then grep -Fq "$qwen_lib" "/proc/${pids[0]}/maps" || { echo 'Qwen backend not loaded' >&2; exit 1; }; fi
+echo "Qwen backend: $FF_QWEN_BACKEND"
 export BENCH_LLM_PID=${pids[0]}
 export AGX_KEY_FILE=$k PYTHONPATH=../asr:../llm:../tts:../.tools/asr310:../.tools/m5-site OPENBLAS_NUM_THREADS=1
 cd ../asr

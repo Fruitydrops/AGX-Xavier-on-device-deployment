@@ -132,7 +132,7 @@ def turn(i):
         r.update(tts='longcat2-q8' if longcat else 'zipvoice-distill',steps=2 if longcat else steps,reference='S')
         if longcat:r['half_decoder']=bool(os.getenv('FF_LC_HALF_DECODER'))
     r.update(result.result(timeout=120))
-    if os.getenv('FF_QWEN_ORDERED')=='1':r['llm_backend']='sm72-ordered'
+    r['llm_backend']='sm72-'+os.environ['FF_QWEN_BACKEND']
     if supply:r.update(supply=True,pauses=yields,cap_ms=delay,early_tail=early_tail)
     elif slot:
         slot.timer.join();r['yield_ms']=round((slot.end-slot.start)*1000,1)
