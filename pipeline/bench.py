@@ -61,12 +61,22 @@ class SupplyCut(SentenceChunker):
 
 def send(text):
     worker.stdin.write((json.dumps(text)+'\n').encode());worker.stdin.flush()
-def receive(start, capture=None, ready=()):
+vae_mode=os.getenv('FF_LC_VAE_MARKER')
+early_packets={'pcm':(), 'late':(), 'second':(2,), 'both':(1,2), 'first':(1,), None:()}[vae_mode]
+
+def receive(start, capture=None, ready=(), second_vae=None):
     if capture:pcm=bytearray()
-    blocks=[];n=0;h=hashlib.sha256()
+    blocks=[];vae=[];n=0;h=hashlib.sha256()
     while True:
         size,=struct.unpack('<I',worker.stdout.read(4))
+        if size==0xffffffff:
+            assert vae_mode and len(vae)==len(blocks)
+            vae.append(round(1000*(clock()-start),1))
+            if len(vae)==2 and second_vae is not None:second_vae.set()
+            if len(vae) in early_packets and len(vae)<=len(ready):ready[len(vae)-1].set()
+            continue
         if not size:break
+        if vae_mode:assert len(vae)==len(blocks)+1
         data=worker.stdout.read(size);assert len(data)==size and size%2==0
         blocks.append([round(1000*(clock()-start),1),size//2,n]);n+=size//2;h.update(data)
         if len(blocks)<=len(ready):ready[len(blocks)-1].set()
@@ -76,7 +86,9 @@ def receive(start, capture=None, ready=()):
         import wave
         with wave.open(str(capture),'wb') as wav:
             wav.setparams((1,2,24000,0,'NONE','NONE'));wav.writeframes(pcm)
-    return dict(blocks=blocks,done=done,sha256=h.hexdigest(),**measure(blocks,done))
+    if vae_mode:assert len(vae)==len(blocks)
+    meta=dict(vae_ms=vae,resume=vae_mode) if vae_mode else {}
+    return dict(**meta,blocks=blocks,done=done,sha256=h.hexdigest(),**measure(blocks,done))
 
 class YieldSlot:
     # Only the single-use benchmark child of run.sh. Never target a shared service.
@@ -100,7 +112,8 @@ def turn(i):
     capture=Path(f'/dev/shm/lc-{stamp}-c{minimum}-{i:02}.wav') if longcat else None
     ready=[threading.Event(),threading.Event()] if supply else []
     yields=[]
-    result=pool.submit(receive,start,capture,ready);segments=[];events=[];chunker=(SupplyCut if supply else Cut)(6,30,16)
+    second_vae=threading.Event() if vae_mode=='late' else None
+    result=pool.submit(receive,start,capture,ready,second_vae);segments=[];events=[];chunker=(SupplyCut if supply else Cut)(6,30,16)
     def emit(s):
         if any(c.isalnum() for c in s):
             if supply and len(segments)<2:
@@ -108,7 +121,10 @@ def turn(i):
             elif slot and not segments:slot.pause()
             segments.append([ms(),s]);send(s)
             if supply and len(segments)<=2:
-                ready[len(segments)-1].wait(delay/1000)
+                if second_vae is not None and len(segments)==2:
+                    if second_vae.wait(delay/1000):ready[1].wait(0.090)
+                else:
+                    ready[len(segments)-1].wait(delay/1000)
                 gate.timer.cancel();gate.timer.join();gate.resume()
                 yields.append(round((gate.end-gate.start)*1000,1))
     with post('v1/chat/completions',messages=messages(r['input']),stream=True,temperature=0,max_tokens=96,cache_prompt=True,chat_template_kwargs={'enable_thinking':False}) as resp:

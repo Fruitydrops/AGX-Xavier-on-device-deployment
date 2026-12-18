@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.tools"
 source_dir=${1:-/dev/shm/lc2/build/bin}
 target=${2:-longcat}
-[[ $target == longcat || $target == longcat-q8y64 ]] || exit 2
+[[ $target == longcat || $target == longcat-q8y64 || $target == longcat-vae ]] || exit 2
 stage=$(mktemp -d .longcat-XXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
 install -m755 "$source_dir/audiocpp_cli" "$stage/"

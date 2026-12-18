@@ -7,6 +7,9 @@ esac
 source ../services/qwen-backend.sh
 case ${1:-} in
     --cb16) export M5_CODEBOOKS=16 FF_ZIP_STEPS=0; shift ;;
+    vae-pcm|vae-late|vae-second|vae-both|vae-first)
+        export FF_LC_RUNTIME=longcat-vae FF_LC_HALF_DECODER=1 FF_LONGCAT_PIPE=1 FF_ZIP_STEPS=0
+        export FF_LC_VAE_MARKER=${1#vae-}; shift ;;
     longcat-y64) export FF_LC_RUNTIME=longcat-q8y64 FF_LC_HALF_DECODER=1 FF_LONGCAT_PIPE=1 FF_ZIP_STEPS=0; shift ;;
     longcat-half) export FF_LC_HALF_DECODER=1 FF_LONGCAT_PIPE=1 FF_ZIP_STEPS=0; shift ;;
     longcat) export FF_LONGCAT_PIPE=1 FF_ZIP_STEPS=0; shift ;;
