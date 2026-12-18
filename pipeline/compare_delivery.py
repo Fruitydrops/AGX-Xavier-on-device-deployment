@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from windows import measure
 
-refs = list(csv.DictReader(Path('../asr/aishell10-endpoint.csv').read_text().splitlines()))[:10]
+refs = list(csv.DictReader(Path('../asr/sensevoice_small/aishell10-endpoint.csv').read_text().splitlines()))[:10]
 
 def stats(values):
     v = sorted(values)

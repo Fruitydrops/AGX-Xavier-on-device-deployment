@@ -50,3 +50,18 @@ curl -fsSN http://127.0.0.1:8765/v1/chat/completions \
 Speech recognition and synthesis use WebSocket. See the [API examples](docs/api.md). The gateway has passed loopback tests; cross-device latency has not been measured.
 
 Built with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [llama.cpp](https://github.com/ggml-org/llama.cpp) and [audio.cpp](https://github.com/0xShug0/audio.cpp).
+
+## Repository layout
+
+```text
+asr/sensevoice_small/   Speech recognition
+llm/qwen3-4b/           Text generation and CUDA tuning
+tts/longcat/            Speech synthesis and CUDA tuning
+ff_engine/              Inference gateway and model lifecycle
+services/               Service launchers and GPU scheduling
+sdk/                    Python client
+tests/                  Acceptance checks and results
+pipeline/               End-to-end replay and benchmarks
+experiments/            Historical experiments by task and model
+docs/                   API reference and optimization notes
+```

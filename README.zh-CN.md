@@ -50,3 +50,18 @@ curl -fsSN http://127.0.0.1:8765/v1/chat/completions \
 语音识别和合成使用 WebSocket，见 [API 调用示例](docs/api.md)。目前已验证本机回环调用，尚未测量跨板延迟。
 
 本项目基于 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)、[llama.cpp](https://github.com/ggml-org/llama.cpp) 和 [audio.cpp](https://github.com/0xShug0/audio.cpp)。
+
+## 目录结构
+
+```text
+asr/sensevoice_small/   语音识别
+llm/qwen3-4b/           文本生成与 CUDA 优化
+tts/longcat/            语音合成与 CUDA 优化
+ff_engine/              推理网关与模型管理
+services/               服务启动与 GPU 调度
+sdk/                    Python 客户端
+tests/                  验收脚本与测试记录
+pipeline/               端到端回放与性能基准
+experiments/            历史实验，按模型类别和名称归档
+docs/                   接口说明与优化记录
+```

@@ -34,7 +34,12 @@ wget -q -T 1 -t 1 -O /dev/null http://127.0.0.1:8181/health
 if [[ -n $qwen_lib ]]; then grep -Fq "$qwen_lib" "/proc/${pids[0]}/maps" || { echo 'Qwen backend not loaded' >&2; exit 1; }; fi
 echo "Qwen backend: $FF_QWEN_BACKEND"
 export BENCH_LLM_PID=${pids[0]}
-export AGX_KEY_FILE=$k PYTHONPATH=../asr:../llm:../tts:../.tools/asr310:../.tools/m5-site OPENBLAS_NUM_THREADS=1
-cd ../asr
-timeout 1500 ../.venv/m5/bin/python -u ../pipeline/bench.py sense 6 "$stamp" "$@"
+root=$(dirname "$PWD")
+export AGX_KEY_FILE=$k OPENBLAS_NUM_THREADS=1
+export PYTHONPATH="$root/asr/sensevoice_small:$root/llm/qwen3-4b:$root/.tools/asr310:$root/.tools/m5-site"
+if [[ $FF_ZIP_STEPS == 0 && -z ${FF_LONGCAT_PIPE:-} ]]; then
+    export PYTHONPATH="$PYTHONPATH:$root/experiments/tts/m5"
+fi
+cd "$root/asr/sensevoice_small"
+timeout 1500 "$root/.venv/m5/bin/python" -u "$root/pipeline/bench.py" sense 6 "$stamp" "$@"
 mem

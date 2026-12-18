@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 import sherpa_onnx
-from asr.endpoint import quiet
+from asr.sensevoice_small.endpoint import quiet
 
 MODEL = Path(__file__).resolve().parents[1] / 'models/asr/sense'
 FRAME = 640 * 2  # 40 ms

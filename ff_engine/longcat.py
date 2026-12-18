@@ -48,7 +48,7 @@ class LongCat:
             env = dict(os.environ, FF_LC_RUNTIME='longcat-q8y64', FF_LC_HALF_DECODER='1')
             env.pop('FF_LC_VAE_MARKER', None)
             self._proc = await asyncio.create_subprocess_exec(
-                'bash', str(ROOT / 'longcat/worker.sh'), env=env,
+                'bash', str(ROOT / 'tts/longcat/worker.sh'), env=env,
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
         proc = self._proc
         proc.stdin.write((json.dumps(text, ensure_ascii=False) + '\n').encode())

@@ -6,8 +6,8 @@
 
 ```bash
 cd ~/Futureform
-./services/runtime.sh -m ff_engine.check_server
-FF_CONTRACT_PATH=/path/to/peer/source ./services/runtime.sh -m ff_engine.check_sdk 10
+./services/runtime.sh -m tests.check_server
+FF_CONTRACT_PATH=/path/to/peer/source ./services/runtime.sh -m tests.check_sdk 10
 ```
 
 第二项需要 `872942417d7d067d70bd951f53221b4449e5f0de` 的 Face OS/RoboTalker 契约和算法源文件，仅用于验证。SDK 只依赖 Python 3.10+、aiohttp、NumPy 和调用方传入的两种数据类型。服务端使用板内 Python 3.10、`.tools/http310`、`.tools/asr310` 和 `.tools/m5-site`；HTTP 依赖离线包在 `.cache/ff-http310`，校验清单 `services/http310.sha256`。从已有 b8500 构建目录执行 `python3 services/build-gate.py` 可重建 `.tools/ff-server/llama-server`。
@@ -52,4 +52,4 @@ async with RemoteOfflineEngine(base_url, key, audio_chunk=AudioChunk,
 
 `services/locked-prefill.sh --growing` 与 `--rolling` 在已就绪的本机服务上锁频对照，记录请求到第一个非空文本增量的毫秒数。测试限制每次输出 12 token；对照从指定上一轮状态开始，单槽 KV 保留，禁用跨请求 RAM 历史池。追加历史 5 组，P50 174.4→154.9，预填 155.3；三轮滚动窗口 7 组，P50 671.5→156.2，预填 632.6。两组逐字一致各 3 组。预填是计算前移；不包含网络、ASR 或 TTS，不能直接外推为整轮收益。窗口长度不是对方默认的 12 条消息。
 
-10 轮 SDK 检查采用板内录音、真实模型、对方的 `SentenceChunker`、`normalize_speech_text`、`AudioChunk` 和 `pcm_windows`，不包含完整行为编排、跨板网络、NPU 或播放。原始记录在 `ff_engine/results/`。
+10 轮 SDK 检查采用板内录音、真实模型、对方的 `SentenceChunker`、`normalize_speech_text`、`AudioChunk` 和 `pcm_windows`，不包含完整行为编排、跨板网络、NPU 或播放。原始记录在 `tests/results/`。

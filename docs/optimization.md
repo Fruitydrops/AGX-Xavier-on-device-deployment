@@ -31,13 +31,13 @@ python3 report.py results/20261218-184949-longcatS-w500-c3.jsonl results/cloud-w
 
 | 构建 | 平均解码速度 |
 | --- | ---: |
-| [原版](../llm/xavier/results/20261218-182759-stock.json) | 22.34 token/s |
-| [单 Warp 有序归约](../llm/xavier/results/20261218-182704-w1r1q1o.json) | 25.36 token/s |
-| [单 Warp 快速版](../llm/xavier/results/20261218-181936-w1r2q1.json) | 27.86 token/s |
+| [原版](../llm/qwen3-4b/xavier/results/20261218-182759-stock.json) | 22.34 token/s |
+| [单 Warp 有序归约](../llm/qwen3-4b/xavier/results/20261218-182704-w1r1q1o.json) | 25.36 token/s |
+| [单 Warp 快速版](../llm/qwen3-4b/xavier/results/20261218-181936-w1r2q1.json) | 27.86 token/s |
 
 快速版比原版快 24.7%。权重量化格式不变，浮点求和顺序会影响生成结果。用相同历史回放 80 道题，检查内核改动是否改变回答。60 道客观题上三版输出完全一致，严格匹配均为 42/60；非复述题忽略末尾中文句号后均为 46/60。另 20 题中，快速版有 9 题的输出与原版不同。
 
-[构建脚本](../llm/xavier/build.py#L33-L43) · [性能采样与质量对照](../llm/xavier/README.md)
+[构建脚本](../llm/qwen3-4b/xavier/build.py#L33-L43) · [性能采样与质量对照](../llm/qwen3-4b/xavier/README.md)
 
 ## LongCat：短句合成
 
@@ -45,19 +45,19 @@ python3 report.py results/20261218-184949-longcatS-w500-c3.jsonl results/cloud-w
 
 | 阶段 | 短句耗时 | 实现 |
 | --- | ---: | --- |
-| [初始移植](../longcat/results/20261217-214719-cuda.jsonl) | 1,159 ms | CUDA 11.4、SM72 |
-| [参考特征缓存](../longcat/results/20261217-215633-cuda.jsonl) | 848 ms | 参考波形一致时复用编码结果，保留随机采样过程 |
-| [混合精度 VAE](../longcat/results/20261217-221350-cuda.jsonl) | 732 ms | VAE 解码器中最后一维为 1 或 7 的权重使用 FP16，DiT 保持 Q8 |
-| [分块 im2col](../longcat/results/20261217-222717-cuda.jsonl) | 626 ms | 针对一维卷积编写 CUDA 数据重排内核 |
-| [权重预打包](../longcat/results/20261217-223539-cuda.jsonl) | 599 ms | 加载时转换转置卷积权重布局，额外占用约 165 MiB |
-| [持久化运行环境复测](../longcat/results/20261218-172251-cuda.jsonl) | 601 ms | 作为下一项分块实验的基线 |
-| [Q8 配对分块](../longcat/results/20261218-174429-cuda.jsonl) | 542 ms | 将 128 行拆为两组 64 行，调整分块顺序并加倍 Stream-K 调度预算 |
+| [初始移植](../tts/longcat/results/20261217-214719-cuda.jsonl) | 1,159 ms | CUDA 11.4、SM72 |
+| [参考特征缓存](../tts/longcat/results/20261217-215633-cuda.jsonl) | 848 ms | 参考波形一致时复用编码结果，保留随机采样过程 |
+| [混合精度 VAE](../tts/longcat/results/20261217-221350-cuda.jsonl) | 732 ms | VAE 解码器中最后一维为 1 或 7 的权重使用 FP16，DiT 保持 Q8 |
+| [分块 im2col](../tts/longcat/results/20261217-222717-cuda.jsonl) | 626 ms | 针对一维卷积编写 CUDA 数据重排内核 |
+| [权重预打包](../tts/longcat/results/20261217-223539-cuda.jsonl) | 599 ms | 加载时转换转置卷积权重布局，额外占用约 165 MiB |
+| [持久化运行环境复测](../tts/longcat/results/20261218-172251-cuda.jsonl) | 601 ms | 作为下一项分块实验的基线 |
+| [Q8 配对分块](../tts/longcat/results/20261218-174429-cuda.jsonl) | 542 ms | 将 128 行拆为两组 64 行，调整分块顺序并加倍 Stream-K 调度预算 |
 
 参考特征缓存的独立对照中，12 条音频的 PCM 均逐字节一致。后续混合精度与 Q8 分块可能改变浮点结果，不能将这项一致性结论外推到全部优化。
 
-最终 Q8 分块版与分块前基线另做了 [10 轮流水线对照](../longcat/README.md#L25-L27)。回答文本和 30 个音频包的长度逐一匹配。用 ASR 转写合成音频，两版各有 1 处编辑差异（共 338 字符）。逐包 PCM 相关系数最低 0.98387，中位数 0.999995。这些指标不能证明听感完全一致。
+最终 Q8 分块版与分块前基线另做了 [10 轮流水线对照](../tts/longcat/README.md#L25-L27)。回答文本和 30 个音频包的长度逐一匹配。用 ASR 转写合成音频，两版各有 1 处编辑差异（共 338 字符）。逐包 PCM 相关系数最低 0.98387，中位数 0.999995。这些指标不能证明听感完全一致。
 
-[参考缓存与 VAE 补丁](../longcat/xavier.patch#L70-L150) · [Q8 分块](../longcat/tile_q8.py#L19) · [构建与对照记录](../longcat/README.md)
+[参考缓存与 VAE 补丁](../tts/longcat/xavier.patch#L70-L150) · [Q8 分块](../tts/longcat/tile_q8.py#L19) · [构建与对照记录](../tts/longcat/README.md)
 
 ## GPU 调度：前两段语音优先
 
@@ -75,9 +75,9 @@ python3 report.py results/20261218-184949-longcatS-w500-c3.jsonl results/cloud-w
 
 | 历史变化 | 普通请求 | 已完成预填 | 预填自身耗时 |
 | --- | ---: | ---: | ---: |
-| [逐轮追加，5 组](../ff_engine/results/growing-20261218.jsonl) | 174.4 ms | 154.9 ms | 155.3 ms |
-| [三轮窗口滚动，7 组](../ff_engine/results/rolling-20261218.jsonl) | 671.5 ms | 156.2 ms | 632.6 ms |
+| [逐轮追加，5 组](../tests/results/growing-20261218.jsonl) | 174.4 ms | 154.9 ms | 155.3 ms |
+| [三轮窗口滚动，7 组](../tests/results/rolling-20261218.jsonl) | 671.5 ms | 156.2 ms | 632.6 ms |
 
 逐轮追加时，上一轮的 KV 缓存已覆盖大部分历史。窗口滚动移除最早消息后，共同前缀缩短，重算成本上升。此时适合在空闲期预填；若正式请求需要等待预填完成，表中的延迟差额不能视为实际节省。
 
-[预填实现](../ff_engine/qwen.py) · [对照脚本](../ff_engine/check_prefill.py)
+[预填实现](../ff_engine/qwen.py) · [对照脚本](../tests/check_prefill.py)

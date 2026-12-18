@@ -7,7 +7,7 @@
 以下路径相对于仓库根目录，描述已验证的 Xavier 环境。模型、参考音频和编译产物需另行准备。
 
 - [启动脚本](../services/runtime.sh)使用 `.venv/m5/bin/python`（Python 3.10），从 `.tools/http310`、`.tools/asr310`、`.tools/m5-site` 加载依赖。
-- [SenseVoice](../ff_engine/sense.py) 使用 CPU；[Qwen](../llm/xavier/README.md) 需要 llama.cpp b8500、专用 CUDA 库和[带调度检查点的服务程序](../services/build-gate.py)；[LongCat](../longcat/README.md) 需要本地运行库、模型及参考音频。
+- [SenseVoice](../ff_engine/sense.py) 使用 CPU；[Qwen](../llm/qwen3-4b/xavier/README.md) 需要 llama.cpp b8500、专用 CUDA 库和[带调度检查点的服务程序](../services/build-gate.py)；[LongCat](../tts/longcat/README.md) 需要本地运行库、模型及参考音频。
 - 执行 `./services/runtime.sh`，预热结束后开始监听。`FF_BIND`、`FF_PORT`、`FF_KEY_FILE` 可覆盖监听地址、端口和密钥文件。默认密钥文件 `~/.config/futureform/runtime.key` 首次启动时生成。
 
 模型预热完成后，另开终端检查：
@@ -81,4 +81,4 @@ WebSocket 建连后，错误消息形如 `{"type":"error","code":"invalid_input"
 
 ## 本机验证
 
-服务运行期间可执行 `./services/runtime.sh -m ff_engine.check_server`。该[检查脚本](../ff_engine/check_server.py#L61-L77)依赖指定的 `models/asr/audio/01.wav` 和对应识别文本，不能直接换成任意录音。客户端封装见 [Python SDK](../sdk/futureform_client.py)。
+服务运行期间可执行 `./services/runtime.sh -m tests.check_server`。该[检查脚本](../tests/check_server.py#L61-L77)依赖指定的 `models/asr/audio/01.wav` 和对应识别文本，不能直接换成任意录音。客户端封装见 [Python SDK](../sdk/futureform_client.py)。

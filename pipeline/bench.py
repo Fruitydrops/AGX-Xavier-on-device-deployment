@@ -4,14 +4,16 @@ from concurrent.futures import ThreadPoolExecutor
 import signal
 import matched
 from windows import measure
-from voice import active_codebooks
 from sentence_chunker import SentenceChunker
 longcat=os.getenv('FF_LONGCAT_PIPE')=='1'
 steps=int(os.getenv('FF_ZIP_STEPS','4'))
 assert steps in (0,4,8)
-codebooks=active_codebooks() if not steps else None
+codebooks=None
+if not steps and not longcat:
+    from voice import active_codebooks
+    codebooks=active_codebooks()
 clock=time.monotonic
-system=Path('../llm/robot_zh.txt').read_text().strip()
+system=Path('../../llm/qwen3-4b/robot_zh.txt').read_text().strip()
 key=Path(os.environ['AGX_KEY_FILE']).read_text().strip()
 def post(path,**body):
     req=urllib.request.Request('http://127.0.0.1:8181/'+path,json.dumps(body).encode(),{'Content-Type':'application/json','Authorization':'Bearer '+key})
@@ -155,14 +157,14 @@ def turn(i):
     return r
 
 stamp=sys.argv[3];depth=int(sys.argv[4]);count=int(sys.argv[5]);matched.threshold=int(sys.argv[6]);history=[]
-worker=subprocess.Popen(['bash','../pipeline/worker.sh','bc',str(depth)],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+worker=subprocess.Popen(['bash','../../pipeline/worker.sh','bc',str(depth)],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
 try:
     with ThreadPoolExecutor(1) as pool:
         print('prime',prime());send('你好，很高兴见到你。');send(None);receive(clock());matched.run(10)
         for policy in sys.argv[7:]:
             if policy in ('isolated','paced'):
                 if steps or longcat:raise ValueError('Use m5 for M5 trace replay')
-                src=Path('../pipeline/results/20261217-192059-d6-w500-c0.jsonl')
+                src=Path('../../pipeline/results/20261217-192059-d6-w500-c0.jsonl')
                 with src.with_name(f'{stamp}-cb{codebooks}-d{depth}-{policy}.jsonl').open('x') as f:
                     for row in list(map(json.loads,src.read_text().splitlines()))[:count]:
                         start=clock();result=pool.submit(receive,start)
@@ -184,7 +186,7 @@ try:
             minimum=int(policy.split(':')[0]);delay=int(policy.split(':')[1]) if ':' in policy else 0
             assert 0<=delay<=1200 and (not supply or delay>0)
             history.clear()
-            path=Path(f'../pipeline/results/{stamp}-cb{codebooks}-d{depth}-w{matched.threshold}-c{minimum}-y{delay}.jsonl')
+            path=Path(f'../../pipeline/results/{stamp}-cb{codebooks}-d{depth}-w{matched.threshold}-c{minimum}-y{delay}.jsonl')
             if steps:path=path.with_name(f'{stamp}-zipS{steps}-w{matched.threshold}-c{minimum}.jsonl')
             if longcat:path=path.with_name(f'{stamp}-longcatS-w{matched.threshold}-c{minimum}.jsonl')
             with path.open('x') as f:

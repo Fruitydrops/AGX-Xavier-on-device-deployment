@@ -8,13 +8,13 @@ AGX 在本机运行 SenseVoiceSmall INT8、Qwen3-4B-Instruct-2507 Q4_K_M 和 Lon
 
 | AGX 目录 | 当前用途 |
 |---|---|
-| `asr/` | SenseVoice 初始化、端点实验、录音回放；`runtime.py` 依赖命令行和测试数据 |
-| `llm/`、`services/` | 前缀预填、内核对照、`llm.sh` 启动本机鉴权 llama-server；`qwen-backend.sh` 默认 fast |
-| `longcat/` | SM72 构建、模型校验、常驻 CLI 的 JSON 行输入和带长度的 PCM 输出 |
+| `asr/sensevoice_small/` | SenseVoice 初始化、端点实验、录音回放；`runtime.py` 依赖命令行和测试数据 |
+| `llm/qwen3-4b/`、`services/` | 前缀预填、内核对照、`llm.sh` 启动本机鉴权 llama-server；`qwen-backend.sh` 默认 fast |
+| `tts/longcat/` | SM72 构建、模型校验、常驻 CLI 的 JSON 行输入和带长度的 PCM 输出 |
 | `pipeline/` | 集成基准、资源让渡试验、供音窗口模型、历史记录 |
-| `tts/`、`zipbench/` | 历史 M5、ZipVoice 路径 |
+| `experiments/tts/m5/`、`experiments/tts/zipvoice/` | 历史 M5、ZipVoice 路径 |
 | `models/`、`.tools/`、`.venv/` | 持久权重、运行库与 Python 环境；独立于 Git |
-| `ff_engine/` | 引擎包；现有 `longcat.py`、`audio.py`、`check_audio.py` |
+| `ff_engine/` | 引擎包；现有 `longcat.py`、`audio.py` |
 
 ## 客户端约定
 
@@ -55,6 +55,6 @@ AGX 调度器接收同轮可朗读短语后，前两包优先 LongCat，PCM 就�
 
 ## 已验证范围
 
-`ff_engine/check_audio.py` 使用对接快照 `8729424` 的真实 `AudioChunk`、`pcm_windows`、重采样函数与 AGX LongCat。测试配置首窗 42 帧、首窗重叠 12 帧、次窗 60 帧、稳态 90 帧，非自适应模式。两段共 88064 个 24 kHz 样本，去除窗口重叠后得到 58709 个 16 kHz 样本，与整段重采样在绝对误差 1e-6 内一致。短句 14336 → 9557 样本。取消时只丢弃已提交段的结果，当前 CUDA 计算可能继续；复用同一子进程。测试不含网络、NPU、扬声器或实体设备。
+`tests/check_audio.py` 使用对接快照 `8729424` 的真实 `AudioChunk`、`pcm_windows`、重采样函数与 AGX LongCat。测试配置首窗 42 帧、首窗重叠 12 帧、次窗 60 帧、稳态 90 帧，非自适应模式。两段共 88064 个 24 kHz 样本，去除窗口重叠后得到 58709 个 16 kHz 样本，与整段重采样在绝对误差 1e-6 内一致。短句 14336 → 9557 样本。取消时只丢弃已提交段的结果，当前 CUDA 计算可能继续；复用同一子进程。测试不含网络、NPU、扬声器或实体设备。
 
 下一验收点：常驻服务预热、三后端共享轮次、取消和断线恢复、标准录音跨进程回放、100 轮稳定性。分开记录 AGX 发包时间与客户端实际收包、首窗、T3、T6 和取消后首个新包时间。

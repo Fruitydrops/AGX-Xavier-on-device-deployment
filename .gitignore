@@ -6,4 +6,4 @@ __pycache__/
 .cache/
 .venv/
 build/
-llm/results/invalid-thinking-tag/
+llm/qwen3-4b/results/invalid-thinking-tag/

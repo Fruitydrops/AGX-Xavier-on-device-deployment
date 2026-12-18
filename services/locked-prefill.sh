@@ -17,5 +17,5 @@ trap restore EXIT
 trap "exit 130" INT TERM HUP
 jetson_clocks
 jetson_clocks --show | grep -E "^GPU |^cpu0:|^EMC "
-runuser -u xavier -- bash ./runtime.sh -m ff_engine.check_prefill "$@"
+runuser -u xavier -- bash ./runtime.sh -m tests.check_prefill "$@"
 ' ff "$@"
