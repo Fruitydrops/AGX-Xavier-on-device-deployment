@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ulimit -c 0
+if [[ ${1:-} == quality ]]; then shift; exec bash ./quality.sh "$@"; fi
 if [[ ${1:-} == chain ]]; then shift; exec bash ./chain.sh "$@"; fi
 for variant in "$@"; do
     out=results/$(date +%Y%m%d-%H%M%S)-$variant
